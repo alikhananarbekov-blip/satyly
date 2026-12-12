@@ -2,6 +2,7 @@ import { INTERESTS, VALUES, STUDY, matchLadders } from './logic/match.js';
 import { compareLadder, average, costsFromCities, takeHome, monthlyLeft } from './logic/compare.js';
 import { TASKS, RESULTS, susScore, susLevel, summarizeTests, testsToTSV } from './logic/sus.js';
 import { computeStats } from './logic/stats.js';
+import { encodeProgress, decodeProgress, mergeProgress } from './logic/transfer.js';
 import { pickStepZero } from './logic/step0.js';
 import { generateCode, normalizeCode, isValidCode, findAnswer } from './logic/code.js';
 import { analyzeText, hasPositive } from './logic/text.js';
@@ -435,7 +436,8 @@ function viewResults() {
     <div class="stack">
       <a class="btn block ghost" href="#/ladders">${esc(t('results.all', { n: state.data.ladders.length }))}</a>
       <a class="btn block ghost" href="#/quiz">${esc(t('results.restart'))}</a>
-    </div>`;
+    </div>
+    ${viewTransfer()}`;
 }
 
 // Каталог: все лестницы, а не только 3 подобранные
@@ -535,7 +537,8 @@ function viewPlan() {
     <p class="muted">${esc(t('plan.lead'))}</p>
     ${done === steps.length ? `<p class="ok pop" role="status">🎉 ${esc(t('plan.allDone'))}</p>` : ''}
     <ol class="plan stagger-host">${items}</ol>
-    <a class="btn block ghost" href="#/ladders">${esc(t('plan.change'))}</a>`;
+    <a class="btn block ghost" href="#/ladders">${esc(t('plan.change'))}</a>
+    ${viewTransfer()}`;
 }
 
 // Карточка плана на главной — чтобы вернуться к шагам
@@ -757,7 +760,57 @@ function viewCode(result = null, input = '') {
       <button class="btn block" type="submit" style="margin-top:12px">${esc(t('code.check'))}</button>
       ${resultHtml}
       <div id="mine">${viewMine()}</div>
-    </form>`;
+    </form>
+    ${state.myCodes.length ? viewTransfer() : ''}`;
+}
+
+// ---------- Перенос на другой телефон ----------
+// Без аккаунта: прогресс упаковывается в ссылку (logic/transfer.js), её отправляют себе
+const hasProgress = () => Boolean(state.answers || state.plan || state.myCodes.length);
+
+function viewTransfer() {
+  if (!hasProgress()) return '';
+  return `
+    <section class="card transfer reveal">
+      <h2>${icon('📲')}${esc(t('transfer.title'))}</h2>
+      <p class="muted">${esc(t('transfer.text'))}</p>
+      <button type="button" class="btn block ghost" data-action="transfer-share">${esc(t('transfer.button'))}</button>
+      <p class="muted small">🔒 ${esc(t('transfer.warn'))}</p>
+    </section>`;
+}
+
+const transferLink = () => `${location.origin}${location.pathname}#/import/${encodeProgress(state)}`;
+
+const knownForTransfer = () => ({
+  ladderIds: state.data.ladders.map((l) => l.id),
+  meetingIds: state.data.meetings.map((m) => m.id),
+  interests: INTERESTS, values: VALUES, study: STUDY,
+});
+
+function viewImport() {
+  const incoming = decodeProgress(currentRoute().param, knownForTransfer());
+  if (!incoming || !(incoming.answers || incoming.plan || incoming.myCodes.length)) {
+    return `
+      <h1>${esc(t('transfer.importTitle'))}</h1>
+      <p class="error" role="alert">${esc(t('transfer.bad'))}</p>
+      <a class="btn block" href="#/">${esc(t('transfer.toHome'))}</a>`;
+  }
+  const plan = incoming.plan && ladderById(incoming.plan.ladderId);
+  const items = [
+    incoming.answers ? t('transfer.hasAnswers', { grade: incoming.answers.grade }) : '',
+    plan ? t('transfer.hasPlan', { title: shortTitle(plan) }) : '',
+    incoming.myCodes.length ? t('transfer.hasCodes', { n: incoming.myCodes.length, codes: incoming.myCodes.map((c) => c.code).join(', ') }) : '',
+    incoming.joined.length ? t('transfer.hasMeetings', { n: incoming.joined.length }) : '',
+  ].filter(Boolean);
+  return `
+    <h1>${esc(t('transfer.importTitle'))}</h1>
+    <p class="lead">${esc(t('transfer.importText'))}</p>
+    <div class="card"><ul class="limits">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    ${hasProgress() ? `<p class="note">${esc(t('transfer.merge'))}</p>` : ''}
+    <div class="stack">
+      <button type="button" class="btn block" data-action="import-apply">${esc(t('transfer.apply'))}</button>
+      <a class="btn block ghost" href="#/" data-action="import-cancel">${esc(t('transfer.cancel'))}</a>
+    </div>`;
 }
 
 // ---------- Актобе и Астана в цифрах ----------
@@ -1187,6 +1240,7 @@ function route() {
     case 'team': return viewTeam();
     case 'test': return viewTest();
     case 'stats': return viewStats();
+    case 'import': return viewImport();
     default: return viewHome();
   }
 }
@@ -1402,6 +1456,40 @@ document.addEventListener('click', async (e) => {
     el.dataset.label = label;
     el.textContent = t(ok ? 'action.copied' : 'action.copyManual');
     setTimeout(() => { el.textContent = label; }, 2500);
+  }
+  // ----- перенос на другой телефон -----
+  if (action === 'transfer-share') {
+    const url = transferLink();
+    let done = false;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('app.name'), text: t('transfer.shareText'), url });
+        done = true;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    if (!done) done = await copyText(url);
+    if (!done) window.prompt(t('transfer.manual'), url); // последний вариант: показать ссылку, чтобы скопировать руками
+    const label = el.dataset.label || el.textContent;
+    el.dataset.label = label;
+    el.textContent = t('transfer.copied');
+    setTimeout(() => { el.textContent = label; }, 2500);
+  }
+  if (action === 'import-apply') {
+    const incoming = decodeProgress(currentRoute().param, knownForTransfer());
+    if (!incoming) return;
+    const merged = mergeProgress(state, incoming);
+    for (const key of ['answers', 'plan', 'myCodes', 'joined', 'shared', 'withFamily', 'lang']) {
+      state[key] = merged[key];
+      store.set(key, merged[key]);
+    }
+    // ссылку с данными убираем из адресной строки и истории
+    location.replace(`#/${state.plan ? 'plan' : state.answers ? 'results' : 'code'}`);
+  }
+  if (action === 'import-cancel') {
+    e.preventDefault();
+    location.replace('#/');
   }
   // ----- тест удобства (#/test) -----
   if (action === 'test-start' && state.testDraft && !state.testDraft.running) {

@@ -1,11 +1,11 @@
 // Service worker: сохраняет сайт на телефоне, чтобы он открывался при плохом интернете.
 // Стратегия: сначала сеть (свежие данные), при ошибке — сохранённая копия.
 // При изменении файлов увеличьте версию.
-const CACHE = 'satyly-v6';
+const CACHE = 'satyly-v7';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json',
   'logic/match.js', 'logic/compare.js', 'logic/step0.js', 'logic/code.js', 'logic/text.js',
-  'logic/sheet.js', 'logic/outbox.js', 'logic/sus.js', 'logic/stats.js',
+  'logic/sheet.js', 'logic/outbox.js', 'logic/sus.js', 'logic/stats.js', 'logic/transfer.js',
   'i18n/ru.json', 'i18n/kk.json',
   'data/ladders.json', 'data/cities.json', 'data/step0.json', 'data/meetings.json', 'data/answers.json', 'data/interests.json', 'data/facts.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
