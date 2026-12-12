@@ -37,13 +37,14 @@
 
 export const CONFIG = {
   questionForm: {
-    url: '',
+    // Форма «Сатылы-вопросы» (подключена 12.12.2026)
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSeVhwTBw-DGZYgBV44krXInUIQLJ2CSYAmroOAzwl9govG1fw/formResponse',
     fields: {
-      type: '',   // 'entry.111'
-      code: '',
-      ladder: '',
-      step: '',
-      text: '',
+      type: 'entry.1899813319',   // Тип
+      code: 'entry.1308949480',   // Код
+      ladder: 'entry.36185452',   // Лестница
+      step: 'entry.1035707540',   // Ступень
+      text: 'entry.997482011',    // Текст
     },
   },
   sheets: {
