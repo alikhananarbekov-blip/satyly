@@ -400,6 +400,20 @@ function stepBars(ladder) {
     `<i style="height:${Math.max(18, Math.round((v / max) * 100))}%;--o:${i === last ? 1 : (0.3 + (0.45 * i) / Math.max(1, last - 1)).toFixed(2)};--i:${i}"${i === last ? ' class="peak"' : ''}></i>`).join('')}</span>`;
 }
 
+// Откуда зарплаты: метод и ссылки на вакансии и статистику — у каждой настоящей лестницы
+function viewSources(ladder) {
+  if (!ladder.sources?.length) return '';
+  const txt = (v) => (typeof v === 'string' ? v : tr(v));
+  const items = ladder.sources.map((s) => `
+    <li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(txt(s.title))}</a>${s.date ? `, ${esc(txt(s.date))}` : ''}</li>`).join('');
+  return `
+    <details class="src-note">
+      <summary>📎 ${esc(t('ladder.srcSummary'))}</summary>
+      ${ladder.salaryNote ? `<p>${esc(txt(ladder.salaryNote))}</p>` : ''}
+      <ul>${items}</ul>
+    </details>`;
+}
+
 // Название лестницы делим на сферу («IT») и путь («от стажёра до …»)
 const ladderPath = (ladder) => tr(ladder.title).split(':').slice(1).join(':').trim();
 const startMoney = (ladder) => `${thousands(ladder.steps[0].salaryAktobe[0])}${NBSP}₸`;
@@ -575,8 +589,9 @@ function viewLadder(id) {
   const shortAktobe = cmp.steps.some((s) => s.aktobe.left < 0);
   const shortAstana = cmp.steps.some((s) => s.astana.left < 0);
   const shortKey = shortAktobe ? 'ladder.legendShort' : shortAstana ? 'ladder.legendShortAstana' : '';
+  const hasEstimate = ladder.steps.some((s) => s.estimate);
   const legend = `
-    <p class="legend">${esc(t('ladder.legend'))}${shortKey ? ` ${esc(t(shortKey))}` : ''}</p>`;
+    <p class="legend">${esc(t('ladder.legend'))}${shortKey ? ` ${esc(t(shortKey))}` : ''}${hasEstimate ? ` ${esc(t('ladder.estimateNote'))}` : ''}</p>`;
 
   // лестница рисуется сверху вниз: верхняя ступень первой; появляется снизу вверх (--i)
   const steps = ladder.steps.map((step, i) => {
@@ -587,7 +602,7 @@ function viewLadder(id) {
     return `
       <li class="step${peak ? ' peak' : ''}" style="--i:${i}">
         <span class="node" aria-hidden="true">${i + 1}</span>
-        <div class="step-head"><h3>${esc(tr(step.title))}</h3><span class="step-year">${esc(year)}</span></div>
+        <div class="step-head"><h3>${esc(tr(step.title))}${step.estimate ? ` <span class="badge est">${esc(t('ladder.estimate'))}</span>` : ''}</h3><span class="step-year">${esc(year)}</span></div>
         <div class="cities">
           <div class="city"><b>${esc(t('ladder.aktobe'))}</b><span class="sal">${esc(range(step.salaryAktobe))}</span>
             ${bar('aktobe', step.salaryAktobe)}${left(c.aktobe.left, familyChanged)}</div>
@@ -620,7 +635,7 @@ function viewLadder(id) {
       <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
       <div><h1>${esc(shortTitle(ladder))}</h1><p class="ladder-sub">${esc(ladderPath(ladder))}</p></div>
     </div>
-    ${ladder.test ? `<details class="test-note"><summary>⚠️ ${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : ''}
+    ${ladder.test ? `<details class="test-note"><summary>⚠️ ${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : viewSources(ladder)}
     <div class="stats">
       <div class="stat"><span>${esc(t('ladder.yearStart'))}</span><b>${esc(t('ladder.from', { sum: startMoney(ladder) }))}</b></div>
       <div class="stat"><span>${esc(t('ladder.statTop', { years: ladder.steps[ladder.steps.length - 1].yearsFrom }))}</span><b>${esc(t('ladder.upTo', { sum: topMoney(ladder) }))}</b></div>
@@ -642,6 +657,7 @@ function viewLadder(id) {
       <h2>${icon('⚖️')}${esc(t('compare.title', { years: cmp.years }))}</h2>
       <div class="totals">${total('aktobe', cmp.totals.aktobe)}${total('astana', cmp.totals.astana)}</div>
       <p class="verdict v-${cmp.better}">${esc(verdict)}</p>
+      ${hasEstimate ? `<p class="muted small">⚠️ ${esc(t('compare.estimate'))}</p>` : ''}
       <p class="muted small">${esc(t('compare.how'))} <a href="#/cities">${esc(t('compare.sources'))}</a></p>
     </section>
 
@@ -1369,7 +1385,7 @@ function shareText(ladder) {
     '',
     t('share.compare', { years: cmp.years, aktobe: bigMoney(cmp.totals.aktobe), astana: bigMoney(cmp.totals.astana) }),
     Math.min(cmp.totals.aktobe, cmp.totals.astana) < 0 ? t('share.minus') : '',
-    ladder.test ? t('share.test') : '',
+    ladder.test ? t('share.test') : ladder.steps.some((s) => s.estimate) ? t('share.estimate') : '',
     '',
     t('share.cta'),
     url,

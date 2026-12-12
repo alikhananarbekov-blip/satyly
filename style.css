@@ -365,6 +365,16 @@ button.chip { border: 0; padding: 0; background: none; font: inherit; }
 .test-note summary::after { content: " ▾"; }
 .test-note[open] summary::after { content: " ▴"; }
 .test-note p { margin: 0; padding: 0 14px 12px; }
+/* Откуда зарплаты: та же раскрывашка, но спокойная */
+.src-note { margin: 0 0 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
+.src-note summary { padding: 9px 14px; font-weight: 700; color: var(--brand); cursor: pointer; list-style: none; }
+.src-note summary::-webkit-details-marker { display: none; }
+.src-note summary::after { content: " ▾"; }
+.src-note[open] summary::after { content: " ▴"; }
+.src-note p { margin: 0; padding: 0 14px 8px; color: var(--muted); }
+.src-note ul { margin: 0; padding: 0 14px 12px 32px; }
+.src-note li + li { margin-top: 4px; }
+.badge.est { background: var(--surface-2); color: var(--muted); font-weight: 600; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
 .stat {
   display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px;

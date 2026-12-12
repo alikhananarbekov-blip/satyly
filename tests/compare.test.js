@@ -19,8 +19,8 @@ test('расходы для сравнения берутся из провер�
   const c = costsFromCities(cities);
   assert.deepEqual(c.aktobe, { rent: 130000, living: 59251 });
   assert.deepEqual(c.astana, { rent: 200000, living: 71498 });
-  // средняя зарплата Актобе: 440 520 × 0,8 − 130 000 − 59 251
-  assert.equal(averageLeft(cities, 'aktobe'), 352416 - 130000 - 59251);
+  // средняя зарплата Актобе (БНС, III кв. 2026): 442 010 × 0,8 − 130 000 − 59 251
+  assert.equal(averageLeft(cities, 'aktobe'), 353608 - 130000 - 59251);
 });
 
 const costs = { aktobe: { rent: 100000, living: 100000 }, astana: { rent: 200000, living: 100000 } };
