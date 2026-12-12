@@ -241,21 +241,24 @@ function viewHome() {
         <circle class="hero-glow" cx="250" cy="10" r="10"/>
         <g class="hero-move"><circle class="hero-dot" cx="250" cy="10" r="10"/></g>
       </svg>
+      <span class="hero-badge">${esc(t('home.badge'))}</span>
       <h1>${esc(t('home.title'))}</h1>
+      <p class="hero-text">${esc(t('home.text'))}</p>
+      <a class="btn block cta on-dark" href="#/quiz">${esc(t('home.start'))}<span class="arr" aria-hidden="true">→</span></a>
+      ${state.answers ? `<a class="hero-link" href="#/results">${esc(t('home.continue'))} →</a>` : ''}
+      <p class="hero-note">${esc(t('home.free'))}</p>
     </section>
     ${viewPlanMini()}
-    <p class="lead">${esc(t('home.text'))}</p>
+    <ul class="gets" aria-label="${esc(t('home.getsLabel'))}">
+      <li><span aria-hidden="true">📈</span>${esc(t('home.get1'))}</li>
+      <li><span aria-hidden="true">⚖️</span>${esc(t('home.get2'))}</li>
+      <li><span aria-hidden="true">💬</span>${esc(t('home.get3'))}</li>
+    </ul>
     ${viewFact()}
-    <a class="card catalog-item cities-link" href="#/cities">
-      <span class="cat-ico" aria-hidden="true">📊</span>
-      <span class="cat-body"><b>${esc(t('cities.title'))}</b><span class="cat-meta">${esc(t('home.citiesMeta'))}</span></span>
-      <span class="arr" aria-hidden="true">→</span>
-    </a>
-    <div class="stack">
-      <a class="btn block cta" href="#/quiz">${esc(t('home.start'))}<span class="arr" aria-hidden="true">→</span></a>
-      ${state.answers ? `<a class="btn block ghost" href="#/results">${esc(t('home.continue'))}</a>` : ''}
-      <a class="btn block ghost" href="#/ladders">${esc(t('home.all'))}</a>
-      <a class="btn block ghost" href="#/code">${esc(t('home.checkCode'))}</a>
+    <div class="card menu">
+      <a href="#/cities"><span class="m-ico" aria-hidden="true">📊</span><span class="m-body"><b>${esc(t('cities.title'))}</b><small>${esc(t('home.citiesMeta'))}</small></span><span class="arr" aria-hidden="true">→</span></a>
+      <a href="#/ladders"><span class="m-ico" aria-hidden="true">🗂️</span><span class="m-body"><b>${esc(t('home.all'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
+      <a href="#/code"><span class="m-ico" aria-hidden="true">🔑</span><span class="m-body"><b>${esc(t('home.checkCode'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
     </div>
     ${expertCard(t('home.expertTitle'), '#/expert')}
     <p class="privacy"><span aria-hidden="true">⚡</span><span>${esc(t('home.privacy'))}</span></p>`;
@@ -388,50 +391,43 @@ function reasonText(r) {
   return '';
 }
 
-// Мини-график роста: ступенька на каждый уровень, ширина — годы, высота — средняя зарплата в Актобе
-function sparkline(ladder) {
-  const W = 300, top = 8, bottom = 58;
-  const steps = ladder.steps;
-  const lastYear = steps[steps.length - 1].yearsFrom;
-  const span = lastYear + Math.max(2, Math.round(lastYear * 0.3));
-  const max = Math.max(...steps.map((s) => average(s.salaryAktobe)));
-  const x = (yr) => +(4 + (yr / span) * (W - 18)).toFixed(1);
-  const y = (sal) => +(bottom - (sal / max) * (bottom - top)).toFixed(1);
-  let line = '';
-  steps.forEach((s, i) => {
-    const yy = y(average(s.salaryAktobe));
-    const xEnd = i < steps.length - 1 ? x(steps[i + 1].yearsFrom) : W - 12;
-    line += `${i === 0 ? `M${x(0)} ${yy}` : `V${yy}`}H${xEnd}`;
-  });
-  const endY = y(average(steps[steps.length - 1].salaryAktobe));
-  return `
-    <svg class="spark" viewBox="0 0 ${W} 64" aria-hidden="true">
-      <path class="spark-area" d="${line}V64H${x(0)}Z"/>
-      <path class="spark-line" pathLength="1" d="${line}"/>
-      <circle class="spark-dot" cx="${W - 12}" cy="${endY}" r="6"/>
-    </svg>`;
+// Ступени-столбики: высота — средняя зарплата ступени в Актобе, последняя (вершина) — оранжевая
+function stepBars(ladder) {
+  const avgs = ladder.steps.map((s) => average(s.salaryAktobe));
+  const max = Math.max(...avgs);
+  const last = avgs.length - 1;
+  return `<span class="rbars" aria-hidden="true">${avgs.map((v, i) =>
+    `<i style="height:${Math.max(18, Math.round((v / max) * 100))}%;--o:${i === last ? 1 : (0.3 + (0.45 * i) / Math.max(1, last - 1)).toFixed(2)};--i:${i}"${i === last ? ' class="peak"' : ''}></i>`).join('')}</span>`;
 }
+
+// Название лестницы делим на сферу («IT») и путь («от стажёра до …»)
+const ladderPath = (ladder) => tr(ladder.title).split(':').slice(1).join(':').trim();
+const startMoney = (ladder) => `${thousands(ladder.steps[0].salaryAktobe[0])}${NBSP}₸`;
+const topMoney = (ladder) => bigMoney(ladder.steps[ladder.steps.length - 1].salaryAktobe[1]);
 
 function viewResults() {
   if (!state.answers) return viewQuiz();
   const text = state.answers.about ? analyzeText(state.answers.about, state.data.dict) : null;
   const matches = matchLadders({ ...state.answers, text }, state.data.ladders);
   const cards = matches.map(({ ladder, reasons }, i) => {
-    const reasonItems = reasons.length ? reasons.map((r) => `<li>${esc(reasonText(r))}</li>`).join('') : `<li>${esc(t('reason.none'))}</li>`;
+    const why = reasons.length ? reasons.map((r) => reasonText(r)).join(' · ') : t('reason.none');
+    const years = ladder.steps[ladder.steps.length - 1].yearsFrom;
     return `
-      <article class="card result">
-        <div class="result-head">
+      <a class="card result${i === 0 ? ' first' : ''}" href="#/ladder/${esc(ladder.id)}" style="--i:${i}">
+        <span class="result-head">
+          <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
+          <span class="result-title"><b>${esc(shortTitle(ladder))}</b><span>${esc(ladderPath(ladder))}</span></span>
           <span class="rank" aria-hidden="true">${i + 1}</span>
-          <h3>${esc(tr(ladder.title))} ${ladder.test ? `<span class="badge">${esc(t('test.badge'))}</span>` : ''}</h3>
-        </div>
-        <ul class="reasons">${reasonItems}</ul>
-        ${sparkline(ladder)}
-        <p class="range">${esc(rangeText(ladder))}</p>
-        <a class="btn block" href="#/ladder/${esc(ladder.id)}">${esc(t('results.open'))}<span class="arr" aria-hidden="true">→</span></a>
-      </article>`;
+        </span>
+        <span class="money"><b>${esc(startMoney(ladder))}</b><span class="m-arr" aria-hidden="true">→</span><b class="peak-sum">${esc(topMoney(ladder))}</b></span>
+        ${stepBars(ladder)}
+        <span class="why">✓ ${esc(why)}</span>
+        <span class="result-foot"><span>${esc(t('results.meta', { years, n: ladder.steps.length }))}</span>${ladder.test ? `<span class="badge">${esc(t('test.badge'))}</span>` : ''}</span>
+      </a>`;
   }).join('');
   return `
     <h1>${esc(t('results.title'))}</h1>
+    <p class="lead small-lead">${esc(t('results.tap'))}</p>
     ${cards}
     <div class="stack">
       <a class="btn block ghost" href="#/ladders">${esc(t('results.all', { n: state.data.ladders.length }))}</a>
@@ -620,9 +616,15 @@ function viewLadder(id) {
 
   return `
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
-    <h1>${esc(tr(ladder.title))}</h1>
-    <p class="ladder-sub">${esc(rangeText(ladder))}</p>
-    ${ladder.test ? `<p class="note">${esc(t('test.note'))}</p>` : ''}
+    <div class="ladder-title">
+      <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
+      <div><h1>${esc(shortTitle(ladder))}</h1><p class="ladder-sub">${esc(ladderPath(ladder))}</p></div>
+    </div>
+    ${ladder.test ? `<details class="test-note"><summary>⚠️ ${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : ''}
+    <div class="stats">
+      <div class="stat"><span>${esc(t('ladder.yearStart'))}</span><b>${esc(t('ladder.from', { sum: startMoney(ladder) }))}</b></div>
+      <div class="stat"><span>${esc(t('ladder.statTop', { years: ladder.steps[ladder.steps.length - 1].yearsFrom }))}</span><b>${esc(t('ladder.upTo', { sum: topMoney(ladder) }))}</b></div>
+    </div>
     <div class="ladder-actions">
       ${state.plan?.ladderId === ladder.id
         ? `<a class="btn ghost in-plan" href="#/plan">${esc(t('ladder.inPlan'))}</a>`
