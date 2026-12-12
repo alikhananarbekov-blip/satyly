@@ -897,7 +897,7 @@ function expertCard(title, href) {
 
 function viewExpert(error = '', draft = {}) {
   const ladderId = draft.ladder ?? currentRoute().param;
-  // «Свой бизнес» — отдельный вариант: предприниматель не стоит на одной лестнице, но школьникам важна его история
+  // «Торговля и бизнес» — отдельный вариант: предприниматель не стоит на одной лестнице, но школьникам важна его история
   const options = [...state.data.ladders.map((l) => [l.id, shortTitle(l)]), ['business', t('expert.business')], ['other', t('expert.other')]]
     .map(([id, title]) => `<option value="${esc(id)}" ${id === ladderId ? 'selected' : ''}>${esc(title)}</option>`).join('');
   const biz = ladderId === 'business';
@@ -1734,7 +1734,7 @@ document.addEventListener('submit', async (e) => {
     button.textContent = t('action.sending');
     // Модератор читает по-русски; язык анкеты — чтобы знать, на каком языке показывать историю
     const text = [
-      ...(draft.ladder === 'business' ? [`Свой бизнес, сотрудников: ${draft.staff === 'solo' ? 'только я' : draft.staff || '—'}`] : []),
+      ...(draft.ladder === 'business' ? [`Торговля и бизнес, сотрудников: ${draft.staff === 'solo' ? 'только я' : draft.staff || '—'}`] : []),
       `Стаж: ${draft.years || '—'}`, `${draft.ladder === 'business' ? 'Доход' : 'Зарплата'}: ${draft.salary || '—'}`,
       `Готов отвечать: ${draft.ready ? 'да' : 'нет'}`, `Контакт: ${draft.contact || '—'}`,
       `Язык: ${state.lang}`, `История: ${draft.story}`,
