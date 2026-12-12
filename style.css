@@ -630,7 +630,20 @@ label.field { display: block; font-weight: 700; margin-bottom: 8px; }
 .limits li + li { margin-top: 6px; }
 .center { text-align: center; }
 .foot-links { line-height: 1.9; }
-.expert-cta { margin: -4px 2px 22px; }
+/* Приглашение для взрослых: специалистов и предпринимателей Актобе — заметная карточка с рамкой */
+.expert-card {
+  margin: 18px 0 0; border: 2px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--accent), var(--brand)) border-box;
+}
+.expert-card .cat-ico { background: var(--accent-soft); }
+.expert-card > .arr { color: var(--accent); }
+.ladder + .expert-card { margin: -4px 0 22px; }
+.foot a.foot-expert {
+  display: inline-block; padding: 1px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--warn-ink); font-weight: 700; text-decoration: none;
+}
+.biz-extra { margin: 14px 0 4px; }
+.biz-extra[hidden] { display: none; }
 
 /* ---------- Формы: анкета специалиста, тест ---------- */
 .form > * + * { margin-top: 14px; }

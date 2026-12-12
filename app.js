@@ -257,8 +257,8 @@ function viewHome() {
       <a class="btn block ghost" href="#/ladders">${esc(t('home.all'))}</a>
       <a class="btn block ghost" href="#/code">${esc(t('home.checkCode'))}</a>
     </div>
-    <p class="privacy"><span aria-hidden="true">⚡</span><span>${esc(t('home.privacy'))}</span></p>
-    <p class="privacy"><span aria-hidden="true">👩‍🔧</span><span>${esc(t('home.expert'))} <a href="#/expert">${esc(t('home.expertLink'))}</a></span></p>`;
+    ${expertCard(t('home.expertTitle'), '#/expert')}
+    <p class="privacy"><span aria-hidden="true">⚡</span><span>${esc(t('home.privacy'))}</span></p>`;
 }
 
 // Проверенная цифра про Актобе: источник и дата видны сразу, ссылка ведёт на первоисточник
@@ -634,7 +634,7 @@ function viewLadder(id) {
     <label class="switch"><input type="checkbox" role="switch" data-action="family" ${state.withFamily ? 'checked' : ''}><span>${esc(t('compare.family'))}</span></label>
     ${legend}
     <ol class="ladder stagger-host">${steps}</ol>
-    <p class="muted small expert-cta"><span aria-hidden="true">👩‍🔧</span> ${esc(t('ladder.expertCta'))} <a href="#/expert/${esc(ladder.id)}">${esc(t('home.expertLink'))}</a></p>
+    ${expertCard(t('ladder.expertCta'), `#/expert/${ladder.id}`)}
 
     <section class="card reveal">
       <h2>${icon('⚖️')}${esc(t('compare.title', { years: cmp.years }))}</h2>
@@ -883,11 +883,24 @@ function viewCities() {
 // ---------- Анкета специалиста (для взрослых) ----------
 // Настоящие зарплаты и истории со ступеней — то, чего не хватает лестницам. Уходит модератору в ту же форму.
 const EXPERT_YEARS = ['0-1', '1-3', '3-5', '5-10', '10+'];
+const BIZ_STAFF = ['solo', '2-5', '6-20', '20+'];
+
+// Карточка-приглашение для взрослых: на главной и под лестницей
+function expertCard(title, href) {
+  return `
+    <a class="card catalog-item expert-card" href="${esc(href)}">
+      <span class="cat-ico" aria-hidden="true">👩‍🔧</span>
+      <span class="cat-body"><b>${esc(title)}</b><span class="cat-meta">${esc(t('home.expertMeta'))}</span></span>
+      <span class="arr" aria-hidden="true">→</span>
+    </a>`;
+}
 
 function viewExpert(error = '', draft = {}) {
   const ladderId = draft.ladder ?? currentRoute().param;
-  const options = [...state.data.ladders.map((l) => [l.id, shortTitle(l)]), ['other', t('expert.other')]]
+  // «Свой бизнес» — отдельный вариант: предприниматель не стоит на одной лестнице, но школьникам важна его история
+  const options = [...state.data.ladders.map((l) => [l.id, shortTitle(l)]), ['business', t('expert.business')], ['other', t('expert.other')]]
     .map(([id, title]) => `<option value="${esc(id)}" ${id === ladderId ? 'selected' : ''}>${esc(title)}</option>`).join('');
+  const biz = ladderId === 'business';
   return `
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
     <h1>${esc(t('expert.title'))}</h1>
@@ -897,6 +910,13 @@ function viewExpert(error = '', draft = {}) {
       ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
       <label class="field" for="ex-ladder">${esc(t('expert.ladder'))}</label>
       <select id="ex-ladder" name="ladder">${options}</select>
+      <div id="ex-biz" class="biz-extra" ${biz ? '' : 'hidden'}>
+        <p class="note">💼 ${esc(t('expert.bizNote'))}</p>
+        <fieldset>
+          <legend class="field">${esc(t('expert.bizStaff'))} <span class="opt-inline">${esc(t('pulse.optional'))}</span></legend>
+          <div class="chips">${BIZ_STAFF.map((s) => chip('radio', 'staff', s, s === 'solo' ? t('expert.bizSolo') : s.replace('-', '–'), draft.staff === s)).join('')}</div>
+        </fieldset>
+      </div>
       <label class="field" for="ex-role">${esc(t('expert.role'))}</label>
       <input type="text" id="ex-role" name="role" maxlength="80" value="${esc(draft.role || '')}" placeholder="${esc(t('expert.rolePh'))}">
       <fieldset>
@@ -1139,7 +1159,7 @@ function viewFooter() {
     ? `<a href="${esc(CONFIG.complaintUrl)}" target="_blank" rel="noopener">${esc(t('footer.complaint'))}</a> · `
     : '';
   return `
-    <p class="foot-links"><a href="#/cities">${esc(t('cities.title'))}</a> · <a href="#/expert">${esc(t('footer.expert'))}</a> · <a href="#/team">${esc(t('footer.team'))}</a></p>
+    <p class="foot-links"><a href="#/cities">${esc(t('cities.title'))}</a> · <a class="foot-expert" href="#/expert">👩‍🔧 ${esc(t('footer.expert'))}</a> · <a href="#/team">${esc(t('footer.team'))}</a></p>
     <p>${complaint}🔒 ${esc(t('footer.privacy'))}</p>`;
 }
 
@@ -1587,6 +1607,11 @@ document.addEventListener('change', (e) => {
     readStatsFile(e.target.files?.[0]);
     return;
   }
+  if (e.target.id === 'ex-ladder') {
+    const biz = document.getElementById('ex-biz');
+    if (biz) biz.hidden = e.target.value !== 'business';
+    return;
+  }
   if (e.target.matches('[data-action="no-track"]')) {
     state.noTrack = e.target.checked;
     store.set('noTrack', state.noTrack);
@@ -1692,6 +1717,7 @@ document.addEventListener('submit', async (e) => {
     const draft = {
       ladder: get('ladder'), role: get('role'), years: get('years'), salary: get('salary'),
       story: get('story'), contact: get('contact'), ready: fd.has('ready'), consent: fd.has('consent'),
+      staff: get('staff'),
     };
     let error = '';
     if (draft.role.length < 2) error = t('expert.errRole');
@@ -1708,7 +1734,8 @@ document.addEventListener('submit', async (e) => {
     button.textContent = t('action.sending');
     // Модератор читает по-русски; язык анкеты — чтобы знать, на каком языке показывать историю
     const text = [
-      `Стаж: ${draft.years || '—'}`, `Зарплата: ${draft.salary || '—'}`,
+      ...(draft.ladder === 'business' ? [`Свой бизнес, сотрудников: ${draft.staff === 'solo' ? 'только я' : draft.staff || '—'}`] : []),
+      `Стаж: ${draft.years || '—'}`, `${draft.ladder === 'business' ? 'Доход' : 'Зарплата'}: ${draft.salary || '—'}`,
       `Готов отвечать: ${draft.ready ? 'да' : 'нет'}`, `Контакт: ${draft.contact || '—'}`,
       `Язык: ${state.lang}`, `История: ${draft.story}`,
     ].join('; ');
