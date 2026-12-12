@@ -1,0 +1,7 @@
+# Настройки редактора и локального запуска — в репозиторий не нужны
+.claude/
+.vscode/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

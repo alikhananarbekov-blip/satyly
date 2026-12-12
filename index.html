@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6e6e">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Сатылы — лестница карьерного роста в Актобе для школьников">
+  <title>Сатылы — лестница роста в Актобе</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a href="#/" class="brand" aria-label="Сатылы">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 20h4v-4h4v-4h4V8h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="4" r="2.4" fill="#f4a261"/></svg>
+      <span>Сатылы</span>
+    </a>
+    <div class="lang" role="group" aria-label="Тіл / Язык">
+      <button type="button" data-lang="kk">ҚАЗ</button>
+      <button type="button" data-lang="ru">РУС</button>
+    </div>
+    <div class="top-progress" id="progress" aria-hidden="true" hidden><i></i></div>
+  </header>
+  <div id="offline" class="offline" hidden></div>
+  <main id="app" aria-live="polite">
+    <p class="loading">Жүктелуде… / Загрузка…</p>
+  </main>
+  <footer class="foot" id="foot"></footer>
+  <noscript>Для работы сайта включите JavaScript. / Сайт жұмыс істеуі үшін JavaScript қосыңыз.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

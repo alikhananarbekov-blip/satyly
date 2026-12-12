@@ -1,0 +1,11 @@
+{
+  "name": "satyly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Сатылы — лестница карьерного роста в Актобе для школьников",
+  "type": "module",
+  "scripts": {
+    "start": "node dev/serve.js",
+    "test": "node --test tests/"
+  }
+}
