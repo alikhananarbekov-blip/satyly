@@ -1,7 +1,7 @@
 // Service worker: сохраняет сайт на телефоне, чтобы он открывался при плохом интернете.
 // Стратегия: сначала сеть (свежие данные), при ошибке — сохранённая копия.
 // При изменении файлов увеличьте версию.
-const CACHE = 'satyly-v11';
+const CACHE = 'satyly-v12';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json',
   'logic/match.js', 'logic/compare.js', 'logic/step0.js', 'logic/code.js', 'logic/text.js',

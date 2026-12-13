@@ -10,6 +10,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <!-- Тема до отрисовки, чтобы не мигало: сохранённый выбор, иначе как в системе. -->
+  <script>try{var t=JSON.parse(localStorage.getItem('satyly.theme'));if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,9 +20,15 @@
       <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 20h4v-4h4v-4h4V8h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="4" r="2.4" fill="#f4a261"/></svg>
       <span>Сатылы</span>
     </a>
-    <div class="lang" role="group" aria-label="Тіл / Язык">
-      <button type="button" data-lang="kk">ҚАЗ</button>
-      <button type="button" data-lang="ru">РУС</button>
+    <div class="top-tools">
+      <button type="button" class="theme-btn" data-theme-toggle aria-label="Тема">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="lang" role="group" aria-label="Тіл / Язык">
+        <button type="button" data-lang="kk">ҚАЗ</button>
+        <button type="button" data-lang="ru">РУС</button>
+      </div>
     </div>
     <div class="top-progress" id="progress" aria-hidden="true" hidden><i></i></div>
   </header>

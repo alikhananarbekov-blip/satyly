@@ -33,34 +33,33 @@
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #0c1413;
-    --surface: #142120;
-    --surface-2: #1b2a28;
-    --ink: #e6efec;
-    --muted: #97a9a5;
-    --line: #243634;
-    --line-strong: #35504c;
-    --brand: #3dbdb0;
-    --brand-hi: #5fd0c4;
-    --on-brand: #04201d;
-    --brand-soft: #123532;
-    --accent: #f29a55;
-    --accent-soft: #3b2616;
-    --astana: #8f98f2;
-    --astana-soft: #1f2347;
-    --warn-bg: #36270f;
-    --warn-ink: #f5c886;
-    --neg: #ff8a80;
-    --neg-soft: #3a1714;
-    --pos: #74d394;
-    --pos-soft: #12301d;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
-    --shadow: 0 14px 30px -14px rgba(0, 0, 0, .7);
-    --shadow-brand: 0 8px 22px -10px rgba(61, 189, 176, .45);
-  }
+/* Тёмная тема: data-theme ставит скрипт в index.html (выбор пользователя, иначе как в системе). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c1413;
+  --surface: #142120;
+  --surface-2: #1b2a28;
+  --ink: #e6efec;
+  --muted: #97a9a5;
+  --line: #243634;
+  --line-strong: #35504c;
+  --brand: #3dbdb0;
+  --brand-hi: #5fd0c4;
+  --on-brand: #04201d;
+  --brand-soft: #123532;
+  --accent: #f29a55;
+  --accent-soft: #3b2616;
+  --astana: #8f98f2;
+  --astana-soft: #1f2347;
+  --warn-bg: #36270f;
+  --warn-ink: #f5c886;
+  --neg: #ff8a80;
+  --neg-soft: #3a1714;
+  --pos: #74d394;
+  --pos-soft: #12301d;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow: 0 14px 30px -14px rgba(0, 0, 0, .7);
+  --shadow-brand: 0 8px 22px -10px rgba(61, 189, 176, .45);
 }
 
 * { box-sizing: border-box; }
@@ -114,6 +113,17 @@ a { color: var(--brand); }
   font-size: 13px; font-weight: 700; color: var(--muted); transition: color .25s;
 }
 .lang button[aria-pressed="true"] { color: var(--on-brand); }
+
+.top-tools { display: flex; align-items: center; gap: 8px; }
+.theme-btn {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+}
+.theme-btn svg { width: 20px; height: 20px; }
+.theme-btn .i-sun { display: none; }
+[data-theme="dark"] .theme-btn .i-sun { display: block; }
+[data-theme="dark"] .theme-btn .i-moon { display: none; }
+.theme-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 .top-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--line); }
 .top-progress i {

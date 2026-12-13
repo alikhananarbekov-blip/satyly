@@ -1297,6 +1297,7 @@ function render({ keepScroll = false, animate = !keepScroll } = {}) {
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
   document.querySelector('.lang').dataset.active = state.lang;
+  updateThemeButton();
   document.title = `${t('app.name')} — ${t('app.tagline')}`;
   state.entering = animate;
   paint(route(), animate);
@@ -1435,8 +1436,33 @@ function newCode() {
   return code;
 }
 
+// ---------- Тема ----------
+// Выбор пользователя хранится на телефоне; пока он не выбрал — как в системе.
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  updateThemeButton();
+}
+function updateThemeButton() {
+  const btn = document.querySelector('[data-theme-toggle]');
+  if (!btn) return;
+  const label = t(currentTheme() === 'dark' ? 'theme.toLight' : 'theme.toDark');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+darkQuery.addEventListener?.('change', (e) => {
+  if (!store.get('theme', null)) applyTheme(e.matches ? 'dark' : 'light');
+});
+
 // ---------- События ----------
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-theme-toggle]')) {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    store.set('theme', next);
+    applyTheme(next);
+    return;
+  }
   const langBtn = e.target.closest('[data-lang]');
   if (langBtn) {
     state.lang = langBtn.dataset.lang;
