@@ -247,17 +247,37 @@ function refreshLive() {
 }
 
 // ---------- Экраны ----------
+// Первый экран — живое сравнение «Актобе или Астана?»: это больше всего понравилось школьникам на тесте.
+// Те же расчёты, что на экране лестницы (logic/compare.js), по настоящим данным.
+function viewHeroDuel() {
+  const ladders = state.data.ladders.filter((l) => !l.test);
+  const ladder = ladderById(state.heroLadder) || ladders[0];
+  const cmp = compareLadder(ladder, state.data.costs, { aktobeWithFamily: state.withFamily });
+  const max = Math.max(cmp.totals.aktobe, cmp.totals.astana, 1);
+  const ratio = (v, m) => +(Math.max(0, v) / m).toFixed(3);
+  const prev = state.lastHero || null;
+  state.lastHero = { id: ladder.id, ...cmp.totals, max };
+  const row = (city) => `
+      <div class="duel-row ${city}">
+        <span class="duel-city">${esc(t(`ladder.${city}`))}</span>
+        <b class="duel-sum" data-count="${cmp.totals[city]}" data-from="${prev ? prev[city] : cmp.totals[city]}">${esc(bigMoney(cmp.totals[city]))}</b>
+        <span class="duel-bar" aria-hidden="true"><i data-scale="${ratio(cmp.totals[city], max)}" data-from="${prev ? ratio(prev[city], prev.max) : ratio(cmp.totals[city], max)}" style="transform:scaleX(${ratio(cmp.totals[city], max)})"></i></span>
+      </div>`;
+  return `
+      <label class="hero-pick"><span>${esc(t('home.pick'))}</span>
+        <select data-action="hero-ladder">${ladders.map((l) => `<option value="${esc(l.id)}" ${l.id === ladder.id ? 'selected' : ''}>${esc(shortTitle(l))}</option>`).join('')}</select>
+      </label>
+      <div class="duel" aria-live="polite">${row('aktobe')}${row('astana')}</div>
+      <p class="duel-verdict">${esc(t(`compare.better.${cmp.better}`, { years: cmp.years, diff: bigMoney(cmp.difference) }))}</p>
+      <label class="switch"><input type="checkbox" role="switch" data-action="family" ${state.withFamily ? 'checked' : ''}><span>${esc(t('compare.family'))}</span></label>
+      <p class="hero-text">${esc(t('home.text'))} <a href="#/ladder/${esc(ladder.id)}">${esc(t('home.more'))}</a></p>`;
+}
+
 function viewHome() {
-  const d = 'M10 110h50V85h50V60h50V35h50V10h40';
   return `
     <section class="hero">
-      <svg class="hero-ladder" viewBox="0 0 260 120" aria-hidden="true">
-        <path class="hero-track" d="${d}"/>
-        <path class="hero-path" pathLength="1" d="${d}"/>
-        <g class="hero-move"><circle class="hero-dot" cx="250" cy="10" r="10"/></g>
-      </svg>
       <h1>${esc(t('home.title'))}</h1>
-      <p class="hero-text">${esc(t('home.text'))}</p>
+      ${viewHeroDuel()}
       <a class="btn block cta on-dark" href="#/quiz">${esc(t('home.start'))}<span class="arr" aria-hidden="true">→</span></a>
       ${state.answers ? `<a class="hero-link" href="#/results">${esc(t('home.continue'))} →</a>` : ''}
       <p class="hero-note">${esc(t('home.note'))}</p>
@@ -1712,12 +1732,20 @@ document.addEventListener('change', (e) => {
     render({ keepScroll: true, animate: false });
     return;
   }
+  if (e.target.matches('[data-action="hero-ladder"]')) {
+    state.heroLadder = e.target.value;
+    render({ keepScroll: true, animate: false });
+    runTweens(app);
+    document.querySelector('[data-action="hero-ladder"]')?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.matches('[data-action="family"]')) {
     state.withFamily = e.target.checked;
     store.set('withFamily', state.withFamily);
     // даём переключателю доехать, потом пересчитываем экран
     setTimeout(() => {
       render({ keepScroll: true });
+      if (app.dataset.view === 'home') runTweens(app);
       document.querySelector('[data-action="family"]')?.focus({ preventScroll: true });
     }, calm() ? 0 : 220);
     return;
