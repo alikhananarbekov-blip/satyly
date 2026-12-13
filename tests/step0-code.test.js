@@ -25,9 +25,11 @@ test('не больше 3 возможностей', () => {
   assert.ok(pickStepZero(opportunities, { grade: 10, tags: ['tech', 'it'] }).length <= 3);
 });
 
-test('код формата ST-XXXX без похожих символов', () => {
+test('код формата ST-XXXXXX без похожих символов, старые 4-символьные коды действительны', () => {
   for (let i = 0; i < 200; i += 1) assert.ok(isValidCode(generateCode()));
-  assert.equal(generateCode(() => 0), 'ST-AAAA');
+  assert.equal(generateCode(() => 0), 'ST-AAAAAA');
+  assert.ok(isValidCode('ST-AB2C'));
+  assert.ok(!isValidCode('ST-AB2CD'));
 });
 
 test('код нормализуется из любого ввода', () => {
