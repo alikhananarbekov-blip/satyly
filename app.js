@@ -754,6 +754,7 @@ function viewAction(ladder) {
           <span class="char-count" id="q-count" aria-hidden="true">0/500</span>
         </div>
         <p class="muted small">${esc(t('action.noName'))}</p>
+        <p class="muted small">${esc(t('action.noChat'))}</p>
         <p class="error" id="ask-error" role="alert" hidden></p>
         <button class="btn block" type="submit" style="margin-top:12px">${esc(t('action.send'))}</button>
       </form>
