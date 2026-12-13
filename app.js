@@ -254,11 +254,13 @@ function viewHome() {
       <li><span aria-hidden="true">⚖️</span>${esc(t('home.get2'))}</li>
       <li><span aria-hidden="true">💬</span>${esc(t('home.get3'))}</li>
     </ul>
+    <div class="home-row">
     ${viewFact()}
     <div class="card menu">
       <a href="#/cities"><span class="m-ico" aria-hidden="true">📊</span><span class="m-body"><b>${esc(t('cities.title'))}</b><small>${esc(t('home.citiesMeta'))}</small></span><span class="arr" aria-hidden="true">→</span></a>
       <a href="#/ladders"><span class="m-ico" aria-hidden="true">🗂️</span><span class="m-body"><b>${esc(t('home.all'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
       <a href="#/code"><span class="m-ico" aria-hidden="true">🔑</span><span class="m-body"><b>${esc(t('home.checkCode'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
+    </div>
     </div>
     ${expertCard(t('home.expertTitle'), '#/expert')}
     <p class="privacy"><span aria-hidden="true">⚡</span><span>${esc(t('home.privacy'))}</span></p>`;
@@ -442,8 +444,8 @@ function viewResults() {
   return `
     <h1>${esc(t('results.title'))}</h1>
     <p class="lead small-lead">${esc(t('results.tap'))}</p>
-    ${cards}
-    <div class="stack">
+    <div class="results-grid">${cards}</div>
+    <div class="stack results-more">
       <a class="btn block ghost" href="#/ladders">${esc(t('results.all', { n: state.data.ladders.length }))}</a>
       <a class="btn block ghost" href="#/quiz">${esc(t('results.restart'))}</a>
     </div>
@@ -598,7 +600,7 @@ function viewLadder(id) {
     const c = cmp.steps[i];
     const peak = i === ladder.steps.length - 1;
     const year = step.yearsFrom === 0 ? t('ladder.yearStart') : t('ladder.year', { n: step.yearsFrom });
-    const story = step.story ? `«${esc(tr(step.story.text))}» — ${esc(tr(step.story.who))}` : esc(t('ladder.storyPending'));
+    const story = step.story ? `<p class="story">«${esc(tr(step.story.text))}» — ${esc(tr(step.story.who))}</p>` : '';
     return `
       <li class="step${peak ? ' peak' : ''}" style="--i:${i}">
         <span class="node" aria-hidden="true">${i + 1}</span>
@@ -609,9 +611,15 @@ function viewLadder(id) {
           <div class="city astana"><b>${esc(t('ladder.astana'))}</b><span class="sal">${esc(range(step.salaryAstana))}</span>
             ${bar('astana', step.salaryAstana)}${left(c.astana.left, false)}</div>
         </div>
-        <p class="story">${story}</p>
+        ${story}
       </li>`;
   }).reverse().join('');
+  const withStory = ladder.steps.filter((s) => s.story).length;
+  const storyNote = withStory < ladder.steps.length
+    ? `<p class="story-note">${esc(t(withStory ? 'ladder.storyPendingRest' : 'ladder.storyPendingAll'))}</p>` : '';
+  // Быстрые переходы по длинной странице (на телефоне это 5+ экранов)
+  const jump = [['lad-steps', 'jump.steps'], ['lad-compare', 'jump.compare'], ['lad-step0', 'jump.step0'], ['action', 'jump.ask']]
+    .map(([id, key]) => `<button type="button" data-action="jump" data-target="${id}">${esc(t(key))}</button>`).join('');
 
   const verdict = t(`compare.better.${cmp.better}`, { years: cmp.years, diff: bigMoney(cmp.difference) });
   const total = (city, value) => `
@@ -636,6 +644,7 @@ function viewLadder(id) {
       <div><h1>${esc(shortTitle(ladder))}</h1><p class="ladder-sub">${esc(ladderPath(ladder))}</p></div>
     </div>
     ${ladder.test ? `<details class="test-note"><summary>⚠️ ${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : viewSources(ladder)}
+    <div class="lad-summary">
     <div class="stats">
       <div class="stat"><span>${esc(t('ladder.yearStart'))}</span><b>${esc(t('ladder.from', { sum: startMoney(ladder) }))}</b></div>
       <div class="stat"><span>${esc(t('ladder.statTop', { years: ladder.steps[ladder.steps.length - 1].yearsFrom }))}</span><b>${esc(t('ladder.upTo', { sum: topMoney(ladder) }))}</b></div>
@@ -646,14 +655,25 @@ function viewLadder(id) {
         : `<button type="button" class="btn ghost" data-action="set-plan" data-id="${esc(ladder.id)}">⭐ ${esc(t('ladder.toPlan'))}</button>`}
       <button type="button" class="btn ghost" data-action="share" data-id="${esc(ladder.id)}">📤 ${esc(t('ladder.share'))}</button>
     </div>
+    </div>
+    <nav class="jump" aria-label="${esc(t('jump.label'))}">${jump}</nav>
 
-    <h2>${esc(t('ladder.steps'))}</h2>
+    <div class="lad-cols">
+    <div class="lad-main">
+    <h2 id="lad-steps">${esc(t('ladder.steps'))}</h2>
     <label class="switch"><input type="checkbox" role="switch" data-action="family" ${state.withFamily ? 'checked' : ''}><span>${esc(t('compare.family'))}</span></label>
     ${legend}
     <ol class="ladder stagger-host">${steps}</ol>
+    ${storyNote}
     ${expertCard(t('ladder.expertCta'), `#/expert/${ladder.id}`)}
+    <section class="card reveal" id="lad-step0">
+      <h2>${icon('🌱')}${esc(t('step0.title'))}</h2>
+      ${oppsHtml}
+    </section>
+    </div>
 
-    <section class="card reveal">
+    <div class="lad-side">
+    <section class="card reveal" id="lad-compare">
       <h2>${icon('⚖️')}${esc(t('compare.title', { years: cmp.years }))}</h2>
       <div class="totals">${total('aktobe', cmp.totals.aktobe)}${total('astana', cmp.totals.astana)}</div>
       <p class="verdict v-${cmp.better}">${esc(verdict)}</p>
@@ -661,20 +681,18 @@ function viewLadder(id) {
       <p class="muted small">${esc(t('compare.how'))} <a href="#/cities">${esc(t('compare.sources'))}</a></p>
     </section>
 
-    <section class="card reveal">
+    <section class="card reveal lad-study">
       <h2>${icon('🎓')}${esc(t('ladder.study'))}</h2>
       <p>${esc(tr(ladder.study))}</p>
       <h2>${icon('🏭')}${esc(t('ladder.employers'))}</h2>
       <div class="tags">${ladder.employers.map((e) => `<span class="tag">${esc(typeof e === 'string' ? e : tr(e))}</span>`).join('')}</div>
     </section>
 
-    <section class="card reveal">
-      <h2>${icon('🌱')}${esc(t('step0.title'))}</h2>
-      ${oppsHtml}
-    </section>
 
     ${viewAction(ladder)}
-    ${state.pulse.after ? '' : viewPulse('after')}`;
+    ${state.pulse.after ? '' : viewPulse('after')}
+    </div>
+    </div>`;
 }
 
 // Встречи этой лестницы, которые ещё не закончились (2 часа запаса)
@@ -1301,7 +1319,9 @@ function render({ keepScroll = false, animate = !keepScroll } = {}) {
   updateThemeButton();
   document.title = `${t('app.name')} — ${t('app.tagline')}`;
   state.entering = animate;
+  app.dataset.view = currentRoute().page || 'home';
   paint(route(), animate);
+  document.documentElement.style.setProperty('--top-h', `${document.querySelector('.top').offsetHeight}px`);
   document.getElementById('foot').innerHTML = viewFooter();
   setupTestTimer();
   if (keepScroll) window.scrollTo(0, y);
@@ -1533,6 +1553,9 @@ document.addEventListener('click', async (e) => {
     if (!ladder) return;
     await shareLadder(ladder);
     if (currentRoute().page === 'plan') render({ keepScroll: true, animate: false });
+  }
+  if (action === 'jump') {
+    document.getElementById(el.dataset.target)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
   }
   if (action === 'go-action') {
     state.scrollTarget = 'action';
