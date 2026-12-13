@@ -6,6 +6,8 @@
 
 **Сайт:** https://alikhananarbekov-blip.github.io/satyly/ · **Код:** этот репозиторий (публичная копия — https://github.com/alikhananarbekov-blip/satyly) · без входа и регистрации.
 
+**Презентация** (10 слайдов, PDF): `presentation.pdf` — https://alikhananarbekov-blip.github.io/satyly/presentation.pdf
+
 **PDF для телефона** (открываются в WhatsApp): папка `pdf/` — описание проекта, журнал интервью, план CustDev, план действий, сдача, гайд команды, журнал изменений, исследование данных.
 
 ## Место и пользователь
