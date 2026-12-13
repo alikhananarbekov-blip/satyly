@@ -13,6 +13,29 @@
   <!-- Тема до отрисовки, чтобы не мигало: сохранённый выбор, иначе как в системе. -->
   <script>try{var t=JSON.parse(localStorage.getItem('satyly.theme'));if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
+  <!-- Медленный интернет: браузер сразу качает весь код и данные параллельно,
+       а не тремя волнами (страница → код → данные). Список совпадает с импортами app.js и loadJSON. -->
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="config.js">
+  <link rel="modulepreload" href="logic/match.js">
+  <link rel="modulepreload" href="logic/compare.js">
+  <link rel="modulepreload" href="logic/sus.js">
+  <link rel="modulepreload" href="logic/stats.js">
+  <link rel="modulepreload" href="logic/transfer.js">
+  <link rel="modulepreload" href="logic/step0.js">
+  <link rel="modulepreload" href="logic/code.js">
+  <link rel="modulepreload" href="logic/text.js">
+  <link rel="modulepreload" href="logic/sheet.js">
+  <link rel="modulepreload" href="logic/outbox.js">
+  <link rel="preload" href="i18n/ru.json" as="fetch" crossorigin>
+  <link rel="preload" href="i18n/kk.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/ladders.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/cities.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/step0.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/meetings.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/answers.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/interests.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/facts.json" as="fetch" crossorigin>
 </head>
 <body>
   <header class="top">
