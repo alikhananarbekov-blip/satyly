@@ -3,7 +3,7 @@ import { compareLadder, average, costsFromCities, takeHome, monthlyLeft } from '
 import { TASKS, RESULTS, susScore, susLevel, summarizeTests, testsToTSV } from './logic/sus.js';
 import { computeStats } from './logic/stats.js';
 import { encodeProgress, decodeProgress, mergeProgress } from './logic/transfer.js';
-import { pickStepZero } from './logic/step0.js';
+import { pickStepZero, ageFromGrade } from './logic/step0.js';
 import { generateCode, normalizeCode, isValidCode, findAnswer } from './logic/code.js';
 import { analyzeText, hasPositive } from './logic/text.js';
 import { answersFromCSV, meetingsFromCSV, mergeMeetings } from './logic/sheet.js';
@@ -47,6 +47,9 @@ const state = {
   lastLadder: null, // прошлые итоги лестницы: от них анимируем счётчики при переключении «живу с семьёй»
   about: null, // разбор текста «о себе», который сейчас в анкете (logic/text.js)
   scrollTarget: null, // id блока, к которому прокрутить после перехода (из «Моего плана» — к вопросу)
+  heroLadder: null, // профессия в сравнении «Актобе или Астана?»
+  lastHero: null, // прошлые итоги этого сравнения: от них анимируем полоски и суммы
+  askLadder: null, // сфера на экране «Вопрос специалисту»
 };
 
 const app = document.getElementById('app');
@@ -80,6 +83,13 @@ const ICON_PATHS = {
   book: '<path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>',
   hat: '<path d="M7 14a4 4 0 1 1 1.5-7.7 4 4 0 0 1 7 0A4 4 0 1 1 17 14v6H7zM7 17h10"/>',
   megaphone: '<path d="M3 10h3v4H3zM6 10l9-5v14l-9-5M18 9a4 4 0 0 1 0 6M7 14l1.5 5H11l-1-4"/>',
+  // разделы на главной
+  stairs: '<path d="M3 20h4.5v-4.5H12V11h4.5V6.5H21"/>',
+  scale: '<path d="M12 4v16M8 20h8M4.5 7h15M4.5 7 2 13M4.5 7 7 13M2 13h5a2.5 2.5 0 0 1-5 0M19.5 7 17 13M19.5 7 22 13M17 13h5a2.5 2.5 0 0 1-5 0"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  sprout: '<path d="M12 21v-8M12 13c0-4.5-3-7-8-7 0 4.5 3 7 8 7zM12 11c0-3.5 2.5-6 7-6 0 3.5-2.5 6-7 6z"/>',
+  ask: '<path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4 4v-4h-.5A1.5 1.5 0 0 1 4 14.5v-9A1.5 1.5 0 0 1 5.5 4z"/><path d="M10 8.5a2 2 0 1 1 2.6 1.9c-.4.15-.6.5-.6.9v.2M12 13.6h.01"/>',
+  code: '<path d="M5 9h15M4 15h15M10 4 8 20M16 4l-2 16"/>',
 };
 const LADDER_ICON = { metallurgy: 'factory', oil: 'derrick', 'it-1c': 'it', nurse: 'medicine', electric: 'bolt', finance: 'receipt', teacher: 'book', chef: 'hat', marketing: 'megaphone' };
 const icon = (name) => (ICON_PATHS[name] ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>` : '');
@@ -238,6 +248,10 @@ function refreshLive() {
     const box = document.getElementById('meetings');
     const ladder = ladderById(param);
     if (box && ladder) box.innerHTML = viewMeetings(ladder);
+  } else if (page === 'ask') {
+    const box = document.getElementById('meetings');
+    const ladder = ladderById(state.askLadder ?? state.plan?.ladderId);
+    if (box && ladder) box.innerHTML = viewMeetings(ladder);
   } else if (page === 'code') {
     const box = document.getElementById('mine');
     if (box) box.innerHTML = viewMine();
@@ -247,9 +261,9 @@ function refreshLive() {
 }
 
 // ---------- Экраны ----------
-// Первый экран — живое сравнение «Актобе или Астана?»: это больше всего понравилось школьникам на тесте.
+// Живое сравнение «Актобе или Астана?» по профессии: больше всего понравилось школьникам на тестах.
 // Те же расчёты, что на экране лестницы (logic/compare.js), по настоящим данным.
-function viewHeroDuel() {
+function viewDuel() {
   const ladders = state.data.ladders.filter((l) => !l.test);
   const ladder = ladderById(state.heroLadder) || ladders[0];
   const cmp = compareLadder(ladder, state.data.costs, { aktobeWithFamily: state.withFamily });
@@ -264,36 +278,52 @@ function viewHeroDuel() {
         <span class="duel-bar" aria-hidden="true"><i data-scale="${ratio(cmp.totals[city], max)}" data-from="${prev ? ratio(prev[city], prev.max) : ratio(cmp.totals[city], max)}" style="transform:scaleX(${ratio(cmp.totals[city], max)})"></i></span>
       </div>`;
   return `
-      <label class="hero-pick"><span>${esc(t('home.pick'))}</span>
+    <section class="hero duel-card">
+      <h2>${esc(t('duel.title'))}</h2>
+      <label class="hero-pick"><span>${esc(t('duel.pick'))}</span>
         <select data-action="hero-ladder">${ladders.map((l) => `<option value="${esc(l.id)}" ${l.id === ladder.id ? 'selected' : ''}>${esc(shortTitle(l))}</option>`).join('')}</select>
       </label>
       <div class="duel" aria-live="polite">${row('aktobe')}${row('astana')}</div>
       <p class="duel-verdict">${esc(t(`compare.better.${cmp.better}`, { years: cmp.years, diff: bigMoney(cmp.difference) }))}</p>
       <label class="switch"><input type="checkbox" role="switch" data-action="family" ${state.withFamily ? 'checked' : ''}><span>${esc(t('compare.family'))}</span></label>
-      <p class="hero-text">${esc(t('home.text'))} <a href="#/ladder/${esc(ladder.id)}">${esc(t('home.more'))}</a></p>`;
+      <p class="hero-text">${esc(t('duel.how'))} <a href="#/ladder/${esc(ladder.id)}">${esc(t('duel.more'))}</a></p>
+    </section>`;
 }
 
+// Главная — «переходник»: крупные плитки к разделам и почти без текста
+// (отзыв школьника 13.12: «сайт перегружен, много надписей, сделайте главную переходником к функциям»)
 function viewHome() {
+  const main = state.answers
+    ? { href: '#/results', ico: 'stairs', title: t('hub.results'), sub: t('hub.resultsSub') }
+    : { href: '#/quiz', ico: 'stairs', title: t('hub.quiz'), sub: t('hub.quizSub') };
+  const tiles = [
+    { href: '#/cities', ico: 'scale', title: t('hub.compare'), sub: t('hub.compareSub') },
+    { href: '#/ladders', ico: 'grid', title: t('home.all'), sub: t('hub.allSub', { n: state.data.ladders.length }) },
+    { href: '#/step0', ico: 'sprout', title: t('hub.step0'), sub: t('hub.step0Sub') },
+    { href: '#/ask', ico: 'ask', title: t('hub.ask'), sub: t('hub.askSub') },
+  ];
+  const tile = (x, cls = '') => `
+      <a class="tile${cls}" href="${x.href}">
+        <span class="tile-ico" aria-hidden="true">${icon(x.ico)}</span>
+        <span class="tile-text"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span>
+      </a>`;
   return `
-    <section class="hero">
-      <h1>${esc(t('home.title'))}</h1>
-      ${viewHeroDuel()}
-      <a class="btn block cta on-dark" href="#/quiz">${esc(t('home.start'))}<span class="arr" aria-hidden="true">→</span></a>
-      ${state.answers ? `<a class="hero-link" href="#/results">${esc(t('home.continue'))} →</a>` : ''}
-      <p class="hero-note">${esc(t('home.note'))}</p>
-    </section>
+    <h1 class="hub-title">${esc(t('home.title'))}</h1>
+    <nav class="hub" aria-label="${esc(t('hub.nav'))}">
+      ${tile(main, ' tile-main')}
+      ${tiles.map((x) => tile(x)).join('')}
+    </nav>
     ${viewPlanMini()}
-    <div class="home-row">
-    ${viewFact()}
-    <div class="card menu">
-      <a href="#/cities"><span class="m-body"><b>${esc(t('cities.title'))}</b><small>${esc(t('home.citiesMeta'))}</small></span><span class="arr" aria-hidden="true">→</span></a>
-      <a href="#/ladders"><span class="m-body"><b>${esc(t('home.all'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
-      <a href="#/code"><span class="m-body"><b>${esc(t('home.checkCode'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
-    </div>
-    </div>
-    ${expertCard(t('home.expertTitle'), '#/expert')}
-    <p class="privacy">${esc(t('home.privacy'))}</p>`;
+    ${state.myCodes.length ? codeLink() : ''}`;
 }
+
+// Строка «У меня есть код ответа» — на главной (если уже спрашивал) и на экране вопроса
+const codeLink = () => `
+    <a class="card catalog-item code-link" href="#/code">
+      <span class="cat-ico" aria-hidden="true">${icon('code')}</span>
+      <span class="cat-body"><b>${esc(t('home.checkCode'))}</b></span>
+      <span class="arr" aria-hidden="true">→</span>
+    </a>`;
 
 // Проверенная цифра про Актобе: источник и дата видны сразу, ссылка ведёт на первоисточник
 function viewFact() {
@@ -434,14 +464,27 @@ function stepBars(ladder) {
 function viewSources(ladder) {
   if (!ladder.sources?.length) return '';
   const txt = (v) => (typeof v === 'string' ? v : tr(v));
+  const estimate = ladder.steps.some((s) => s.estimate) ? `<p>${esc(t('ladder.estimateNote'))}</p>` : '';
   const items = ladder.sources.map((s) => `
     <li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(txt(s.title))}</a>${s.date ? `, ${esc(txt(s.date))}` : ''}</li>`).join('');
   return `
     <details class="src-note">
       <summary>${esc(t('ladder.srcSummary'))}</summary>
+      ${estimate}
       ${ladder.salaryNote ? `<p>${esc(txt(ladder.salaryNote))}</p>` : ''}
       <ul>${items}</ul>
     </details>`;
+}
+
+// Возможность «Ступени 0»: видно название и возраст, описание и ссылка — по нажатию
+function oppItem(o) {
+  return `
+        <li><details class="opp">
+          <summary><span class="opp-title">${esc(tr(o.title))}</span>
+            <span class="opp-meta">${esc(t('step0.age', { min: o.minAge, max: o.maxAge ?? 17 }))}${o.verify ? ` <span class="badge">${esc(t('step0.verify'))}</span>` : ''}</span></summary>
+          <p>${esc(tr(o.text))}</p>
+          ${o.url ? `<a class="more" href="${esc(o.url)}" target="_blank" rel="noopener">${esc(t('step0.link'))}</a>` : ''}
+        </details></li>`;
 }
 
 // Название лестницы делим на сферу («IT») и путь («от стажёра до …»)
@@ -621,7 +664,7 @@ function viewLadder(id) {
   const shortKey = shortAktobe ? 'ladder.legendShort' : shortAstana ? 'ladder.legendShortAstana' : '';
   const hasEstimate = ladder.steps.some((s) => s.estimate);
   const legend = `
-    <p class="legend">${esc(t('ladder.legend'))}${shortKey ? ` ${esc(t(shortKey))}` : ''}${hasEstimate ? ` ${esc(t('ladder.estimateNote'))}` : ''}</p>`;
+    <p class="legend">${esc(t('ladder.legend'))}${shortKey ? ` ${esc(t(shortKey))}` : ''}</p>`;
 
   // лестница рисуется сверху вниз: верхняя ступень первой; появляется снизу вверх (--i)
   const steps = ladder.steps.map((step, i) => {
@@ -659,10 +702,7 @@ function viewLadder(id) {
 
   const opps = pickStepZero(state.data.opportunities, { grade: state.answers?.grade ?? 9, tags: ladder.interests });
   const oppsHtml = opps.length
-    ? `<ul class="opps">${opps.map((o) => `
-        <li><h3>${esc(tr(o.title))} ${o.verify ? `<span class="badge">${esc(t('step0.verify'))}</span>` : ''}</h3>
-        <div class="muted">${esc(tr(o.text))}</div>
-        ${o.url ? `<a class="more" href="${esc(o.url)}" target="_blank" rel="noopener">${esc(t('step0.link'))}</a>` : ''}</li>`).join('')}</ul>`
+    ? `<ul class="opps">${opps.map(oppItem).join('')}</ul>`
     : `<p class="muted">${esc(t('step0.empty'))}</p>`;
 
   return `
@@ -705,8 +745,10 @@ function viewLadder(id) {
       <h2>${esc(t('compare.title', { years: cmp.years }))}</h2>
       <div class="totals">${total('aktobe', cmp.totals.aktobe)}${total('astana', cmp.totals.astana)}</div>
       <p class="verdict v-${cmp.better}">${esc(verdict)}</p>
-      ${hasEstimate ? `<p class="muted small">${esc(t('compare.estimate'))}</p>` : ''}
-      <p class="muted small">${esc(t('compare.how'))} <a href="#/cities">${esc(t('compare.sources'))}</a></p>
+      <details class="how"><summary>${esc(t('compare.howQ'))}</summary>
+        ${hasEstimate ? `<p>${esc(t('compare.estimate'))}</p>` : ''}
+        <p>${esc(t('compare.how'))} <a href="#/cities">${esc(t('compare.sources'))}</a></p>
+      </details>
     </section>
 
     <section class="card reveal lad-study">
@@ -750,7 +792,7 @@ function viewMeetings(ladder) {
 
 const STATUS_TEXT = { sent: 'action.sent', queued: 'action.queued', demo: 'action.demo' };
 
-function viewAction(ladder) {
+function viewAction(ladder, { picker = '' } = {}) {
   const flash = state.flash && state.flash.ladderId === ladder.id ? state.flash : null;
   state.flash = null;
   const ticket = flash ? `
@@ -763,9 +805,8 @@ function viewAction(ladder) {
       </div>` : '';
 
   return `
-    <section class="card action reveal" id="action">
-      <h2>${esc(t('action.title'))}</h2>
-      <p class="muted">${esc(t('action.safety'))}</p>
+    <section class="card action${picker ? '' : ' reveal'}" id="action">
+      ${picker || `<h2>${esc(t('action.title'))}</h2>`}
 
       <form id="ask" data-ladder="${esc(ladder.id)}" novalidate>
         <label class="field" for="question">${esc(t('action.askLabel'))}</label>
@@ -774,15 +815,47 @@ function viewAction(ladder) {
           <span class="char-count" id="q-count" aria-hidden="true">0/500</span>
         </div>
         <p class="muted small">${esc(t('action.noName'))}</p>
-        <p class="muted small">${esc(t('action.noChat'))}</p>
+        <details class="how"><summary>${esc(t('action.noChatQ'))}</summary><p>${esc(t('action.noChat'))}</p></details>
         <p class="error" id="ask-error" role="alert" hidden></p>
         <button class="btn block" type="submit" style="margin-top:12px">${esc(t('action.send'))}</button>
       </form>
       ${ticket}
 
       <h3 class="sub-h">${esc(t('action.meet'))}</h3>
+      <p class="muted small">${esc(t('action.safety'))}</p>
       <div id="meetings">${viewMeetings(ladder)}</div>
     </section>`;
+}
+
+// «Вопрос специалисту» отдельным экраном: выбрал сферу — и сразу форма, без длинной страницы лестницы
+function viewAsk() {
+  const ladders = state.data.ladders.filter((l) => !l.test);
+  const ladder = ladderById(state.askLadder ?? state.plan?.ladderId);
+  const picker = `
+      <label class="field" for="ask-ladder">${esc(t('ask.sphere'))}</label>
+      <select id="ask-ladder" data-action="ask-ladder">
+        ${ladder ? '' : `<option value="" selected disabled>${esc(t('ask.pick'))}</option>`}
+        ${ladders.map((l) => `<option value="${esc(l.id)}"${l.id === ladder?.id ? ' selected' : ''}>${esc(shortTitle(l))}</option>`).join('')}
+      </select>`;
+  return `
+    <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
+    <h1>${esc(t('hub.ask'))}</h1>
+    <p class="lead">${esc(t('ask.lead'))}</p>
+    ${ladder ? viewAction(ladder, { picker }) : `<section class="card action" id="action">${picker}</section>`}
+    ${codeLink()}`;
+}
+
+// «Ступень 0» отдельным экраном: все возможности Актобе; подходящие по возрасту — сверху
+function viewStepZero() {
+  const age = state.answers?.grade ? ageFromGrade(state.answers.grade) : null;
+  const fits = (o) => age == null || (age >= o.minAge && age <= (o.maxAge ?? 99));
+  const all = state.data.opportunities;
+  const list = [...all.filter(fits), ...all.filter((o) => !fits(o))];
+  return `
+    <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
+    <h1>${esc(t('step0.title'))}</h1>
+    <p class="lead">${esc(t('step0.lead'))}</p>
+    <section class="card"><ul class="opps">${list.map(oppItem).join('')}</ul></section>`;
 }
 
 // Статус кода: есть ответ / ждём ответа / ждёт интернета / демо
@@ -837,12 +910,12 @@ const hasProgress = () => Boolean(state.answers || state.plan || state.myCodes.l
 function viewTransfer() {
   if (!hasProgress()) return '';
   return `
-    <section class="card transfer reveal">
-      <h2>${esc(t('transfer.title'))}</h2>
+    <details class="card fold transfer">
+      <summary>${esc(t('transfer.title'))}</summary>
       <p class="muted">${esc(t('transfer.text'))}</p>
       <button type="button" class="btn block ghost" data-action="transfer-share">${esc(t('transfer.button'))}</button>
       <p class="muted small">${esc(t('transfer.warn'))}</p>
-    </section>`;
+    </details>`;
 }
 
 const transferLink = () => `${location.origin}${location.pathname}#/import/${encodeProgress(state)}`;
@@ -930,19 +1003,21 @@ function viewCities() {
   return `
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
     <h1>${esc(t('cities.title'))}</h1>
-    <p class="lead">${esc(t('cities.lead'))}</p>
+    ${viewDuel()}
+    <h2 class="sec-h">${esc(t('cities.numbers'))}</h2>
+    <p class="muted">${esc(t('cities.lead'))}</p>
     ${cards}
-    <section class="card reveal">
-      <h2>${esc(t('cities.leftTitle'))}</h2>
+    <details class="card fold">
+      <summary>${esc(t('cities.leftTitle'))}</summary>
       ${leftRows}
       <p class="verdict">${esc(verdict)}</p>
       <p class="muted small">${esc(t('cities.leftHow'))}</p>
-    </section>
-    <section class="card reveal">
-      <h2>${esc(t('cities.limitsTitle'))}</h2>
+    </details>
+    <details class="card fold">
+      <summary>${esc(t('cities.limitsTitle'))}</summary>
       <ul class="limits">${['l1', 'l2', 'l3', 'l4'].map((k) => `<li>${esc(t(`cities.${k}`))}</li>`).join('')}</ul>
-    </section>
-    <a class="btn block" href="#/ladders">${esc(t('cities.toLadders'))}<span class="arr" aria-hidden="true">→</span></a>
+    </details>
+    ${viewFact()}
     <p class="muted small center">${esc(t('cities.checked', { date: dateText(`${checked}T12:00:00+05:00`, { year: true }) }))}</p>`;
 }
 
@@ -1220,11 +1295,11 @@ function statsText(s) {
 
 function viewFooter() {
   const complaint = CONFIG.complaintUrl
-    ? `<a href="${esc(CONFIG.complaintUrl)}" target="_blank" rel="noopener">${esc(t('footer.complaint'))}</a> · `
+    ? `<a href="${esc(CONFIG.complaintUrl)}" target="_blank" rel="noopener">${esc(t('footer.complaint'))}</a>`
     : '';
   return `
-    <p class="foot-links"><a href="#/cities">${esc(t('cities.title'))}</a><a class="foot-expert" href="#/expert">${esc(t('footer.expert'))}</a><a href="#/team">${esc(t('footer.team'))}</a></p>
-    <p>${complaint}${esc(t('footer.privacy'))}</p>`;
+    <p class="foot-links"><a class="foot-expert" href="#/expert">${esc(t('footer.expert'))}</a><a href="#/team">${esc(t('footer.team'))}</a>${complaint}</p>
+    <details class="foot-privacy"><summary>${esc(t('footer.privacyShort'))}</summary><p>${esc(t('footer.privacy'))}</p></details>`;
 }
 
 // ---------- Анимации ----------
@@ -1304,6 +1379,8 @@ function route() {
     case 'ladder': return viewLadder(param);
     case 'plan': return viewPlan();
     case 'code': return viewCode();
+    case 'ask': return viewAsk();
+    case 'step0': return viewStepZero();
     case 'cities': return viewCities();
     case 'expert': return viewExpert();
     case 'team': return viewTeam();
@@ -1739,13 +1816,25 @@ document.addEventListener('change', (e) => {
     document.querySelector('[data-action="hero-ladder"]')?.focus({ preventScroll: true });
     return;
   }
+  if (e.target.matches('[data-action="ask-ladder"]')) {
+    const draft = document.getElementById('question')?.value || '';
+    state.askLadder = e.target.value;
+    render({ keepScroll: true, animate: false });
+    const area = document.getElementById('question');
+    if (area && draft) {
+      area.value = draft;
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    document.getElementById('ask-ladder')?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.matches('[data-action="family"]')) {
     state.withFamily = e.target.checked;
     store.set('withFamily', state.withFamily);
     // даём переключателю доехать, потом пересчитываем экран
     setTimeout(() => {
       render({ keepScroll: true });
-      if (app.dataset.view === 'home') runTweens(app);
+      if (app.dataset.view === 'cities') runTweens(app);
       document.querySelector('[data-action="family"]')?.focus({ preventScroll: true });
     }, calm() ? 0 : 220);
     return;
@@ -1919,7 +2008,7 @@ function afterNavigate() {
   } else {
     window.scrollTo(0, 0);
   }
-  if (['ladder', 'code', 'plan', ''].includes(currentRoute().page)) {
+  if (['ladder', 'ask', 'code', 'plan', ''].includes(currentRoute().page)) {
     refreshSheets().then((changed) => { if (changed) refreshLive(); });
   }
 }
