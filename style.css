@@ -782,3 +782,14 @@ label.field { display: block; font-weight: 700; margin-bottom: 8px; }
   .lad-main, .lad-side { display: block; }
   .lad-side > .card:first-child { margin-top: 0; }
 }
+
+/* ---------- Иконки сфер и лестниц (рисованный набор в app.js) ---------- */
+.ico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cat-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
+.cat-ico .ico { width: 24px; height: 24px; }
+.ladder-title .cat-ico { width: 52px; height: 52px; border-radius: 14px; }
+.ladder-title .cat-ico .ico { width: 28px; height: 28px; }
+.plan-mini .cat-ico { background: var(--accent-soft); color: var(--accent-text); }
+.expert-card .cat-ico { background: var(--surface); color: var(--accent-text); }
+.chip .ico { width: 18px; height: 18px; margin-left: -2px; }
+.found-item .ico { width: 16px; height: 16px; align-self: center; }

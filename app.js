@@ -58,6 +58,33 @@ if (lite) document.documentElement.classList.add('lite');
 const calm = () => reduceMotion.matches || lite;
 
 
+// Иконки сфер и лестниц: один рисованный набор в линию 24×24, цвет берут от текста (вместо эмодзи)
+const ICON_PATHS = {
+  tech: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5.5V3M12 18.5V21M5.5 12H3M18.5 12H21M16.6 7.4l1.8-1.8M7.4 16.6l-1.8 1.8M7.4 7.4 5.6 5.6M16.6 16.6l1.8 1.8"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.1c2.6.4 4.5 2.7 4.5 5.4"/>',
+  medicine: '<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',
+  numbers: '<path d="M4 20h16M7 16v-4M12 16V7M17 16V9"/>',
+  it: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4M10 8l-2 2 2 2M14 8l2 2-2 2"/>',
+  creative: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  business: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
+  money: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+  stability: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  interest: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  college: '<path d="M15 4a5 5 0 0 0-4.6 6.9L4 17.3V20h2.7l6.4-6.4A5 5 0 0 0 20 9l-3 3-3-1-1-3z"/>',
+  university: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v5"/>',
+  any: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01"/>',
+  factory: '<path d="M2 20h20M4 20v-9l5 3v-3l5 3V4h4v16"/>',
+  derrick: '<path d="M8 21l4-18 4 18M9.3 15h5.4M10.4 10h3.2M6 21h12"/>',
+  bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  receipt: '<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  book: '<path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>',
+  hat: '<path d="M7 14a4 4 0 1 1 1.5-7.7 4 4 0 0 1 7 0A4 4 0 1 1 17 14v6H7zM7 17h10"/>',
+  megaphone: '<path d="M3 10h3v4H3zM6 10l9-5v14l-9-5M18 9a4 4 0 0 1 0 6M7 14l1.5 5H11l-1-4"/>',
+};
+const LADDER_ICON = { metallurgy: 'factory', oil: 'derrick', 'it-1c': 'it', nurse: 'medicine', electric: 'bolt', finance: 'receipt', teacher: 'book', chef: 'hat', marketing: 'megaphone' };
+const icon = (name) => (ICON_PATHS[name] ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>` : '');
+const ladderIcon = (id) => `<span class="cat-ico" aria-hidden="true">${icon(LADDER_ICON[id] || 'factory')}</span>`;
+
 // ---------- Помощники ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -262,7 +289,7 @@ function viewFact() {
 }
 
 function chip(type, name, value, label, checked) {
-  return `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+  return `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${icon(value)}${esc(label)}</span></label>`;
 }
 
 function question(n, title, chipsHtml, { hint = '', cls = '', extra = '' } = {}) {
@@ -286,8 +313,8 @@ function viewFound(text, { animateNew = false } = {}) {
   state.about = analyzeText(text, state.data.dict);
   const r = state.about;
   const items = [
-    ...Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, label: shortTitle(ladderById(id)), cls: 'ladder' })),
-    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, label: t(`interest.${id}`), cls: '' })),
+    ...Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, ico: LADDER_ICON[id], label: shortTitle(ladderById(id)), cls: 'ladder' })),
+    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, ico: id, label: t(`interest.${id}`), cls: '' })),
   ].sort((a, b) => (b.v > 0) - (a.v > 0));
 
   const keys = new Set(items.map((i) => i.key));
@@ -297,7 +324,7 @@ function viewFound(text, { animateNew = false } = {}) {
   if (!text.trim()) return '';
   const list = items.map((i) => {
     const note = i.v < 0 ? t('quiz.dislike') : r.words[i.key].map((w) => `«${w}»`).join(', ');
-    return `<span class="found-item ${i.cls}${i.v < 0 ? ' neg' : ''}${fresh(i.key) ? ' new' : ''}">${esc(i.label)}<small>${esc(note)}</small></span>`;
+    return `<span class="found-item ${i.cls}${i.v < 0 ? ' neg' : ''}${fresh(i.key) ? ' new' : ''}">${icon(i.ico)}${esc(i.label)}<small>${esc(note)}</small></span>`;
   }).join('');
   return `
     ${items.length ? `<p class="found-title">${esc(t('quiz.understood'))}</p><div class="found-list">${list}</div>` : ''}
@@ -412,6 +439,7 @@ function viewResults() {
     return `
       <a class="card result${i === 0 ? ' first' : ''}" href="#/ladder/${esc(ladder.id)}" style="--i:${i}">
         <span class="result-head">
+          ${ladderIcon(ladder.id)}
           <span class="result-title"><b>${esc(shortTitle(ladder))}</b><span>${esc(ladderPath(ladder))}</span></span>
           <span class="rank" aria-hidden="true">${i + 1}</span>
         </span>
@@ -439,6 +467,7 @@ function viewAll() {
     return `
       <li style="--i:${i}">
         <a class="card catalog-item${mine ? ' mine' : ''}" href="#/ladder/${esc(ladder.id)}">
+          ${ladderIcon(ladder.id)}
           <span class="cat-body">
             <b>${esc(tr(ladder.title))}</b>
             <span class="cat-meta">${esc(rangeText(ladder))}</span>
@@ -519,6 +548,7 @@ function viewPlan() {
   return `
     <h1>${esc(t('plan.title'))}</h1>
     <a class="card plan-head" href="#/ladder/${esc(ladder.id)}">
+      ${ladderIcon(ladder.id)}
       <span class="cat-body"><b>${esc(tr(ladder.title))}</b>
         <span class="cat-meta">${esc(t('plan.progress', { done, total: steps.length }))}</span>
         <span class="meter" aria-hidden="true"><i style="transform:scaleX(${(done / steps.length).toFixed(3)})"></i></span>
@@ -539,6 +569,7 @@ function viewPlanMini() {
   const done = steps.filter((s) => s.done).length;
   return `
     <a class="card plan-head plan-mini" href="#/plan">
+      ${ladderIcon(ladder.id)}
       <span class="cat-body"><b>${esc(t('home.planCard', { title: shortTitle(ladder) }))}</b>
         <span class="cat-meta">${esc(t('plan.progress', { done, total: steps.length }))}</span>
         <span class="meter" aria-hidden="true"><i style="transform:scaleX(${(done / steps.length).toFixed(3)})"></i></span>
@@ -617,6 +648,7 @@ function viewLadder(id) {
   return `
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
     <div class="ladder-title">
+      ${ladderIcon(ladder.id)}
       <div><h1>${esc(shortTitle(ladder))}</h1><p class="ladder-sub">${esc(ladderPath(ladder))}</p></div>
     </div>
     ${ladder.test ? `<details class="test-note"><summary>${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : viewSources(ladder)}
@@ -902,6 +934,7 @@ const BIZ_STAFF = ['solo', '2-5', '6-20', '20+'];
 function expertCard(title, href) {
   return `
     <a class="card catalog-item expert-card" href="${esc(href)}">
+      <span class="cat-ico" aria-hidden="true">${icon('people')}</span>
       <span class="cat-body"><b>${esc(title)}</b><span class="cat-meta">${esc(t('home.expertMeta'))}</span></span>
       <span class="arr" aria-hidden="true">→</span>
     </a>`;
