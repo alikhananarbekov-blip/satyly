@@ -1451,16 +1451,41 @@ function updateThemeButton() {
   btn.setAttribute('aria-label', label);
   btn.title = label;
 }
+// Плавная смена: новая тема раскрывается кругом от кнопки (View Transitions).
+// Где браузер этого не умеет — цвета плавно перетекают за 0,35 с.
+// При «меньше движения» и на слабых телефонах — сразу, без анимации.
+function switchTheme(theme, from) {
+  if (calm()) { applyTheme(theme); return; }
+  const root = document.documentElement;
+  if (!document.startViewTransition) {
+    root.classList.add('theme-fade');
+    applyTheme(theme);
+    setTimeout(() => root.classList.remove('theme-fade'), 400);
+    return;
+  }
+  const r = from.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const vt = document.startViewTransition(() => applyTheme(theme));
+  vt.ready.then(() => {
+    root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: 'cubic-bezier(.22, 1, .36, 1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  }).catch(() => {});
+}
 darkQuery.addEventListener?.('change', (e) => {
   if (!store.get('theme', null)) applyTheme(e.matches ? 'dark' : 'light');
 });
 
 // ---------- События ----------
 document.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-theme-toggle]')) {
+  const themeBtn = e.target.closest('[data-theme-toggle]');
+  if (themeBtn) {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     store.set('theme', next);
-    applyTheme(next);
+    switchTheme(next, themeBtn);
     return;
   }
   const langBtn = e.target.closest('[data-lang]');
