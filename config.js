@@ -50,7 +50,8 @@ export const CONFIG = {
   sheets: {
     // Лист «Ответы» (подключён 12.12.2026)
     answersCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSQTm3UIGbBUJ-ZwUdk7u3kiciC24C2tbA9MFfG2c6kxSTSevbQYFQ-GGMffcLsg7KE4Bi206x182Jh/pub?gid=711345256&single=true&output=csv',
-    meetingsCsv: '',
+    // Лист «Встречи» (подключён 13.12.2026)
+    meetingsCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSQTm3UIGbBUJ-ZwUdk7u3kiciC24C2tbA9MFfG2c6kxSTSevbQYFQ-GGMffcLsg7KE4Bi206x182Jh/pub?gid=1975962858&single=true&output=csv',
   },
   // За сколько дней команда обещает ответ (показывается школьнику)
   answerDays: 2,
