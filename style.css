@@ -188,7 +188,6 @@ h3 { font-size: 16px; line-height: 1.3; margin: 0 0 6px; }
 @media (hover: hover) {
   .btn:hover { background: var(--brand-hi); }
   .btn.ghost:hover { background: var(--surface); border-color: var(--brand); }
-  .btn.on-dark:hover { background: #fdf1cc; }
   .btn:hover .arr { transform: translateX(4px); }
   .btn:active { transform: scale(.97); }
 }
@@ -211,7 +210,6 @@ h3 { font-size: 16px; line-height: 1.3; margin: 0 0 6px; }
 .hero h1 { color: #fff; margin: 2px 0 14px; font-size: 25px; line-height: 1.15; letter-spacing: -.01em; }
 .hero-text { margin: 0 0 16px; font-size: 14.5px; line-height: 1.45; color: rgba(255, 255, 255, .9); }
 .hero-text a { color: #fff; font-weight: 700; text-underline-offset: 3px; white-space: nowrap; }
-.btn.on-dark { background: #f5b700; color: #2b2100; border-color: #f5b700; font-size: 17px; }
 /* Живое сравнение на первом экране */
 .hero-pick { display: grid; gap: 4px; margin: 0 0 14px; font-size: 14px; color: rgba(255, 255, 255, .9); }
 .hero-pick select {
@@ -228,25 +226,39 @@ h3 { font-size: 16px; line-height: 1.3; margin: 0 0 6px; }
 .duel-row.aktobe .duel-bar i { background: #f5b700; }
 .duel-row.astana .duel-bar i { background: #fff; }
 .duel-verdict { margin: 0 0 12px; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+#ask-ladder ~ #ask { margin-top: 16px; }
+.duel-card h2 { color: #fff; font-size: 20px; margin: 0 0 14px; }
+.sec-h { margin: 24px 2px 4px; }
+.sec-h + .muted { margin: 0 2px 12px; }
 .hero .switch { min-height: 44px; margin: 0 0 12px; padding: 8px 12px; color: #fff; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); font-size: 14.5px; }
 .hero .switch input { background: rgba(255, 255, 255, .3); }
 .hero .switch input:checked { background: #f5b700; }
-.hero-link { display: inline-block; margin-top: 2px; padding: 10px 0; color: #fff; font-weight: 700; text-underline-offset: 3px; }
-.hero-note { margin: 2px 0 0; font-size: 14px; color: rgba(255, 255, 255, .88); }
 
-/* Меню-ссылки одной карточкой */
-.card.menu { padding: 4px; }
-.menu a {
-  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 12px;
-  border-radius: 14px; color: var(--ink); text-decoration: none; transition: background-color .2s;
+/* Главная — «переходник»: плитки к разделам, почти без текста */
+.hub-title { margin: 4px 0 14px; }
+.hub { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+.tile {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 132px; padding: 14px;
+  border-radius: 20px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+  transition: border-color .2s, transform .15s;
 }
-.menu a + a { border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
-.menu a:active { background: var(--surface-2); }
-@media (hover: hover) { .menu a:hover { background: var(--surface-2); } }
-.m-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.m-body b { font-size: 15.5px; line-height: 1.3; }
-.m-body small { color: var(--muted); font-size: 13px; line-height: 1.35; }
-.menu .arr { flex: none; color: var(--brand); font-weight: 800; }
+.tile:active { transform: scale(.98); }
+@media (hover: hover) { .tile:hover { border-color: var(--brand); } }
+.tile-ico { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
+.tile-ico .ico { width: 24px; height: 24px; }
+.tile-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tile-text b { font-size: 16.5px; line-height: 1.2; }
+.tile-text small { color: var(--muted); font-size: 13px; line-height: 1.3; }
+.tile-main {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px;
+  min-height: 0; padding: 20px; background: var(--hero); border-color: transparent; color: #fff;
+}
+.tile-main::after { content: "→"; margin-left: auto; padding-left: 8px; font-size: 24px; font-weight: 800; color: #f5b700; }
+.tile-main .tile-ico { width: 56px; height: 56px; border-radius: 16px; background: #f5b700; color: #2b2100; }
+.tile-main .tile-ico .ico { width: 30px; height: 30px; stroke-width: 2; }
+.tile-main .tile-text b { font-size: 21px; }
+.tile-main .tile-text small { color: rgba(255, 255, 255, .88); font-size: 14px; }
+@media (hover: hover) { .tile-main:hover { border-color: #f5b700; } }
 .fact {
   display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline;
   margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; text-decoration: none; color: var(--ink);
@@ -256,7 +268,6 @@ h3 { font-size: 16px; line-height: 1.3; margin: 0 0 6px; }
 .fact-text { font-size: 15px; font-weight: 600; line-height: 1.35; }
 .fact-src { grid-column: 1 / -1; margin-top: 6px; color: var(--muted); font-size: 13px; }
 .fact-src::after { content: " ↗"; color: var(--brand); }
-.privacy { margin: 18px 2px 0; color: var(--muted); font-size: 14px; }
 
 /* ---------- Анкета ---------- */
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -766,19 +777,15 @@ label.field { display: block; font-weight: 700; margin-bottom: 8px; }
   .top { padding-inline: max(24px, calc((100% - 1120px) / 2 + 24px)); }
   main[data-view="home"], main[data-view="results"], main[data-view="ladders"], main[data-view="ladder"] { max-width: 1120px; padding-inline: 24px; }
 
-  /* Главная: крупный первый экран, факт и меню рядом */
-  main[data-view="home"] .hero { padding: 44px 48px; }
-  main[data-view="home"] .hero h1 { font-size: 46px; max-width: 620px; margin: 8px 0 14px; }
-  main[data-view="home"] .hero-text { font-size: 18px; max-width: 580px; margin-bottom: 22px; }
-  main[data-view="home"] .hero .cta { display: inline-flex; width: auto; min-width: 300px; vertical-align: middle; }
-  main[data-view="home"] .hero-link { margin: 0 0 0 22px; vertical-align: middle; }
-  main[data-view="home"] .hero-note { margin-top: 14px; }
-  main[data-view="home"] .hero-pick, main[data-view="home"] .duel, main[data-view="home"] .duel-verdict, main[data-view="home"] .hero .switch { max-width: 620px; }
-  main[data-view="home"] .duel-sum { font-size: 28px; }
+  /* Главная: большая плитка слева, четыре раздела справа */
+  .hub-title { font-size: 40px; margin: 8px 0 18px; }
+  .hub { grid-template-columns: 1.25fr 1fr 1fr; gap: 14px; }
+  .tile { min-height: 150px; padding: 18px; }
+  .tile-main { grid-column: auto; grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 28px; }
+  .tile-main::after { display: none; }
+  .tile-main .tile-ico { width: 64px; height: 64px; }
+  .tile-main .tile-text b { font-size: 30px; }
   main[data-view="home"] ~ .foot, main[data-view="results"] ~ .foot, main[data-view="ladders"] ~ .foot, main[data-view="ladder"] ~ .foot { max-width: 1120px; padding-inline: 24px; }
-  .home-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 14px; }
-  .home-row > * { margin: 0; }
-  .home-row + .expert-card { margin-top: 0; }
 
   /* Результаты: три лестницы в ряд */
   .results-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 14px; }
@@ -812,3 +819,22 @@ label.field { display: block; font-weight: 700; margin-bottom: 8px; }
 .expert-card .cat-ico { background: var(--surface); color: var(--accent-text); }
 .chip .ico { width: 18px; height: 18px; margin-left: -2px; }
 .found-item .ico { width: 16px; height: 16px; align-self: center; }
+
+/* ---------- Подробности по нажатию ----------
+   Видно главное: названия и цифры. Объяснения, расчёты и описания свёрнуты (отзыв 13.12: «много надписей»). */
+.how { margin: 8px 0 0; }
+.how summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 14.5px; font-weight: 700; color: var(--brand); cursor: pointer; list-style: none; }
+.how p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; font-size: 17px; font-weight: 800; cursor: pointer; list-style: none; }
+.fold[open] > summary { margin-bottom: 12px; }
+.opp summary { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 44px; padding-right: 28px; cursor: pointer; list-style: none; }
+.opp-title { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+.opp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.opp p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.foot-privacy summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+.foot-privacy p { margin: 0; }
+.how summary::-webkit-details-marker, .fold > summary::-webkit-details-marker, .opp summary::-webkit-details-marker, .foot-privacy summary::-webkit-details-marker { display: none; }
+.how summary::after, .foot-privacy summary::after { content: "▾"; margin-left: 6px; font-size: 12px; }
+.fold > summary::after { content: "▾"; flex: none; color: var(--brand); font-size: 14px; }
+.opp summary::after { content: "▾"; position: absolute; top: 1px; right: 4px; color: var(--brand); font-size: 14px; }
+.how[open] summary::after, .foot-privacy[open] summary::after, .fold[open] > summary::after, .opp[open] summary::after { content: "▴"; }
