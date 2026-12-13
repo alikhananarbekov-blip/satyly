@@ -727,6 +727,7 @@ function viewAction(ladder) {
           <textarea id="question" name="question" maxlength="500" placeholder="${esc(t('action.askPlaceholder'))}"></textarea>
           <span class="char-count" id="q-count" aria-hidden="true">0/500</span>
         </div>
+        <p class="muted small">🔒 ${esc(t('action.noName'))}</p>
         <p class="error" id="ask-error" role="alert" hidden></p>
         <button class="btn block" type="submit" style="margin-top:12px">${esc(t('action.send'))}</button>
       </form>
@@ -1508,8 +1509,11 @@ document.addEventListener('click', async (e) => {
     state.joined = [...new Set([...state.joined, meeting.id])];
     store.set('joined', state.joined);
     // запись уходит модератору (или ждёт интернета); экран обновляем сразу, не стирая текст вопроса
-    submit({ type: 'meeting', code: newCode(), ladder: meeting.ladderId, step: '', text: meeting.id });
-    trackOnce('action', 'action', { ladder: meeting.ladderId }); // числитель метрики: первое реальное действие с телефона
+    // тестовая встреча: только отметка на телефоне — ни записи модератору, ни счёта в метрике action / match
+    if (!meeting.test) {
+      submit({ type: 'meeting', code: newCode(), ladder: meeting.ladderId, step: '', text: meeting.id });
+      trackOnce('action', 'action', { ladder: meeting.ladderId }); // числитель метрики: первое реальное действие с телефона
+    }
     const box = document.getElementById('meetings');
     const ladder = ladderById(meeting.ladderId);
     if (box && ladder) box.innerHTML = viewMeetings(ladder);
