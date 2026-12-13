@@ -3,7 +3,7 @@
 // При изменении файлов увеличьте версию.
 // Файлы всегда сверяются с сервером (cache: 'no-cache' / 'reload'), иначе браузер мог взять
 // новую страницу со старыми style.css и app.js из своего кэша — так кнопка темы ломалась на ПК.
-const CACHE = 'satyly-v13';
+const CACHE = 'satyly-v14';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json',
   'logic/match.js', 'logic/compare.js', 'logic/step0.js', 'logic/code.js', 'logic/text.js',
