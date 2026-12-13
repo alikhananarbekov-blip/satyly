@@ -57,16 +57,6 @@ const lite = Boolean(navigator.connection?.saveData) || (navigator.deviceMemory 
 if (lite) document.documentElement.classList.add('lite');
 const calm = () => reduceMotion.matches || lite;
 
-// Значки к вариантам анкеты (только украшение, читалкам экрана скрыты)
-const ICONS = {
-  tech: '⚙️', people: '🤝', medicine: '🩺', numbers: '📊', it: '💻', creative: '🎨', business: '💼',
-  money: '💰', stability: '🛡️', interest: '✨',
-  college: '🛠️', university: '🎓', any: '🤔',
-};
-const LADDER_ICONS = {
-  metallurgy: '🏭', oil: '🛢️', 'it-1c': '💻', nurse: '🩺', electric: '⚡',
-  finance: '🧾', teacher: '📚', chef: '🍳', marketing: '📣',
-};
 
 // ---------- Помощники ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,7 +117,6 @@ const formatDate = (iso) => dateText(iso, { time: true });
 
 const ladderById = (id) => state.data.ladders.find((l) => l.id === id);
 
-const icon = (emoji) => `<span class="h-ico" aria-hidden="true">${emoji}</span>`;
 
 function rangeText(ladder) {
   const first = ladder.steps[0];
@@ -238,32 +227,25 @@ function viewHome() {
       <svg class="hero-ladder" viewBox="0 0 260 120" aria-hidden="true">
         <path class="hero-track" d="${d}"/>
         <path class="hero-path" pathLength="1" d="${d}"/>
-        <circle class="hero-glow" cx="250" cy="10" r="10"/>
         <g class="hero-move"><circle class="hero-dot" cx="250" cy="10" r="10"/></g>
       </svg>
-      <span class="hero-badge">${esc(t('home.badge'))}</span>
       <h1>${esc(t('home.title'))}</h1>
       <p class="hero-text">${esc(t('home.text'))}</p>
       <a class="btn block cta on-dark" href="#/quiz">${esc(t('home.start'))}<span class="arr" aria-hidden="true">→</span></a>
       ${state.answers ? `<a class="hero-link" href="#/results">${esc(t('home.continue'))} →</a>` : ''}
-      <p class="hero-note">${esc(t('home.free'))}</p>
+      <p class="hero-note">${esc(t('home.note'))}</p>
     </section>
     ${viewPlanMini()}
-    <ul class="gets" aria-label="${esc(t('home.getsLabel'))}">
-      <li><span aria-hidden="true">📈</span>${esc(t('home.get1'))}</li>
-      <li><span aria-hidden="true">⚖️</span>${esc(t('home.get2'))}</li>
-      <li><span aria-hidden="true">💬</span>${esc(t('home.get3'))}</li>
-    </ul>
     <div class="home-row">
     ${viewFact()}
     <div class="card menu">
-      <a href="#/cities"><span class="m-ico" aria-hidden="true">📊</span><span class="m-body"><b>${esc(t('cities.title'))}</b><small>${esc(t('home.citiesMeta'))}</small></span><span class="arr" aria-hidden="true">→</span></a>
-      <a href="#/ladders"><span class="m-ico" aria-hidden="true">🗂️</span><span class="m-body"><b>${esc(t('home.all'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
-      <a href="#/code"><span class="m-ico" aria-hidden="true">🔑</span><span class="m-body"><b>${esc(t('home.checkCode'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
+      <a href="#/cities"><span class="m-body"><b>${esc(t('cities.title'))}</b><small>${esc(t('home.citiesMeta'))}</small></span><span class="arr" aria-hidden="true">→</span></a>
+      <a href="#/ladders"><span class="m-body"><b>${esc(t('home.all'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
+      <a href="#/code"><span class="m-body"><b>${esc(t('home.checkCode'))}</b></span><span class="arr" aria-hidden="true">→</span></a>
     </div>
     </div>
     ${expertCard(t('home.expertTitle'), '#/expert')}
-    <p class="privacy"><span aria-hidden="true">⚡</span><span>${esc(t('home.privacy'))}</span></p>`;
+    <p class="privacy">${esc(t('home.privacy'))}</p>`;
 }
 
 // Проверенная цифра про Актобе: источник и дата видны сразу, ссылка ведёт на первоисточник
@@ -280,8 +262,7 @@ function viewFact() {
 }
 
 function chip(type, name, value, label, checked) {
-  const ico = ICONS[value] ? `<i class="ico" aria-hidden="true">${ICONS[value]}</i>` : '';
-  return `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${ico}${esc(label)}</span></label>`;
+  return `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`;
 }
 
 function question(n, title, chipsHtml, { hint = '', cls = '', extra = '' } = {}) {
@@ -305,8 +286,8 @@ function viewFound(text, { animateNew = false } = {}) {
   state.about = analyzeText(text, state.data.dict);
   const r = state.about;
   const items = [
-    ...Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, icon: LADDER_ICONS[id] || '🎯', label: shortTitle(ladderById(id)), cls: 'ladder' })),
-    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, icon: ICONS[id], label: t(`interest.${id}`), cls: '' })),
+    ...Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, label: shortTitle(ladderById(id)), cls: 'ladder' })),
+    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, label: t(`interest.${id}`), cls: '' })),
   ].sort((a, b) => (b.v > 0) - (a.v > 0));
 
   const keys = new Set(items.map((i) => i.key));
@@ -316,7 +297,7 @@ function viewFound(text, { animateNew = false } = {}) {
   if (!text.trim()) return '';
   const list = items.map((i) => {
     const note = i.v < 0 ? t('quiz.dislike') : r.words[i.key].map((w) => `«${w}»`).join(', ');
-    return `<span class="found-item ${i.cls}${i.v < 0 ? ' neg' : ''}${fresh(i.key) ? ' new' : ''}"><i aria-hidden="true">${i.icon}</i>${esc(i.label)}<small>${esc(note)}</small></span>`;
+    return `<span class="found-item ${i.cls}${i.v < 0 ? ' neg' : ''}${fresh(i.key) ? ' new' : ''}">${esc(i.label)}<small>${esc(note)}</small></span>`;
   }).join('');
   return `
     ${items.length ? `<p class="found-title">${esc(t('quiz.understood'))}</p><div class="found-list">${list}</div>` : ''}
@@ -326,10 +307,10 @@ function viewFound(text, { animateNew = false } = {}) {
 function viewAbout(text) {
   return `
     <div class="about">
-      <label class="about-label" for="about"><span aria-hidden="true">✍️</span>${esc(t('quiz.about'))}</label>
+      <label class="about-label" for="about">${esc(t('quiz.about'))}</label>
       <textarea id="about" name="about" maxlength="300" rows="2" placeholder="${esc(t('quiz.aboutPlaceholder'))}">${esc(text)}</textarea>
       <div class="found" id="found" aria-live="polite">${viewFound(text)}</div>
-      <p class="about-note"><span aria-hidden="true">🔒</span> ${esc(t('quiz.aboutPrivacy'))}</p>
+      <p class="about-note">${esc(t('quiz.aboutPrivacy'))}</p>
     </div>`;
 }
 
@@ -379,7 +360,7 @@ function viewPulse(when) {
   }
   return `
     <section class="card pulse reveal" id="pulse-after">
-      <h2>${icon('🧭')}${esc(t('pulse.afterTitle'))}</h2>
+      <h2>${esc(t('pulse.afterTitle'))}</h2>
       <p class="pulse-q" id="pulse-q">${esc(t('pulse.after'))}</p>
       <div role="group" aria-labelledby="pulse-q">${body}</div>
     </section>`;
@@ -410,7 +391,7 @@ function viewSources(ladder) {
     <li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(txt(s.title))}</a>${s.date ? `, ${esc(txt(s.date))}` : ''}</li>`).join('');
   return `
     <details class="src-note">
-      <summary>📎 ${esc(t('ladder.srcSummary'))}</summary>
+      <summary>${esc(t('ladder.srcSummary'))}</summary>
       ${ladder.salaryNote ? `<p>${esc(txt(ladder.salaryNote))}</p>` : ''}
       <ul>${items}</ul>
     </details>`;
@@ -431,7 +412,6 @@ function viewResults() {
     return `
       <a class="card result${i === 0 ? ' first' : ''}" href="#/ladder/${esc(ladder.id)}" style="--i:${i}">
         <span class="result-head">
-          <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
           <span class="result-title"><b>${esc(shortTitle(ladder))}</b><span>${esc(ladderPath(ladder))}</span></span>
           <span class="rank" aria-hidden="true">${i + 1}</span>
         </span>
@@ -459,11 +439,10 @@ function viewAll() {
     return `
       <li style="--i:${i}">
         <a class="card catalog-item${mine ? ' mine' : ''}" href="#/ladder/${esc(ladder.id)}">
-          <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
           <span class="cat-body">
             <b>${esc(tr(ladder.title))}</b>
             <span class="cat-meta">${esc(rangeText(ladder))}</span>
-            <span class="cat-tags">${ladder.test ? `<span class="badge">${esc(t('test.badge'))}</span>` : ''}${mine ? `<span class="badge plan-badge">⭐ ${esc(t('all.inPlan'))}</span>` : ''}</span>
+            <span class="cat-tags">${ladder.test ? `<span class="badge">${esc(t('test.badge'))}</span>` : ''}${mine ? `<span class="badge plan-badge">${esc(t('all.inPlan'))}</span>` : ''}</span>
           </span>
           <span class="arr" aria-hidden="true">→</span>
         </a>
@@ -540,14 +519,13 @@ function viewPlan() {
   return `
     <h1>${esc(t('plan.title'))}</h1>
     <a class="card plan-head" href="#/ladder/${esc(ladder.id)}">
-      <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
       <span class="cat-body"><b>${esc(tr(ladder.title))}</b>
         <span class="cat-meta">${esc(t('plan.progress', { done, total: steps.length }))}</span>
         <span class="meter" aria-hidden="true"><i style="transform:scaleX(${(done / steps.length).toFixed(3)})"></i></span>
       </span>
     </a>
     <p class="muted">${esc(t('plan.lead'))}</p>
-    ${done === steps.length ? `<p class="ok pop" role="status">🎉 ${esc(t('plan.allDone'))}</p>` : ''}
+    ${done === steps.length ? `<p class="ok pop" role="status">${esc(t('plan.allDone'))}</p>` : ''}
     <ol class="plan stagger-host">${items}</ol>
     <a class="btn block ghost" href="#/ladders">${esc(t('plan.change'))}</a>
     ${viewTransfer()}`;
@@ -561,7 +539,6 @@ function viewPlanMini() {
   const done = steps.filter((s) => s.done).length;
   return `
     <a class="card plan-head plan-mini" href="#/plan">
-      <span class="cat-ico" aria-hidden="true">⭐</span>
       <span class="cat-body"><b>${esc(t('home.planCard', { title: shortTitle(ladder) }))}</b>
         <span class="cat-meta">${esc(t('plan.progress', { done, total: steps.length }))}</span>
         <span class="meter" aria-hidden="true"><i style="transform:scaleX(${(done / steps.length).toFixed(3)})"></i></span>
@@ -640,10 +617,9 @@ function viewLadder(id) {
   return `
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
     <div class="ladder-title">
-      <span class="cat-ico" aria-hidden="true">${LADDER_ICONS[ladder.id] || '🎯'}</span>
       <div><h1>${esc(shortTitle(ladder))}</h1><p class="ladder-sub">${esc(ladderPath(ladder))}</p></div>
     </div>
-    ${ladder.test ? `<details class="test-note"><summary>⚠️ ${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : viewSources(ladder)}
+    ${ladder.test ? `<details class="test-note"><summary>${esc(t('ladder.testSummary'))}</summary><p>${esc(t('test.note'))}</p></details>` : viewSources(ladder)}
     <div class="lad-summary">
     <div class="stats">
       <div class="stat"><span>${esc(t('ladder.yearStart'))}</span><b>${esc(t('ladder.from', { sum: startMoney(ladder) }))}</b></div>
@@ -652,8 +628,8 @@ function viewLadder(id) {
     <div class="ladder-actions">
       ${state.plan?.ladderId === ladder.id
         ? `<a class="btn ghost in-plan" href="#/plan">${esc(t('ladder.inPlan'))}</a>`
-        : `<button type="button" class="btn ghost" data-action="set-plan" data-id="${esc(ladder.id)}">⭐ ${esc(t('ladder.toPlan'))}</button>`}
-      <button type="button" class="btn ghost" data-action="share" data-id="${esc(ladder.id)}">📤 ${esc(t('ladder.share'))}</button>
+        : `<button type="button" class="btn ghost" data-action="set-plan" data-id="${esc(ladder.id)}">${esc(t('ladder.toPlan'))}</button>`}
+      <button type="button" class="btn ghost" data-action="share" data-id="${esc(ladder.id)}">${esc(t('ladder.share'))}</button>
     </div>
     </div>
     <nav class="jump" aria-label="${esc(t('jump.label'))}">${jump}</nav>
@@ -667,24 +643,24 @@ function viewLadder(id) {
     ${storyNote}
     ${expertCard(t('ladder.expertCta'), `#/expert/${ladder.id}`)}
     <section class="card reveal" id="lad-step0">
-      <h2>${icon('🌱')}${esc(t('step0.title'))}</h2>
+      <h2>${esc(t('step0.title'))}</h2>
       ${oppsHtml}
     </section>
     </div>
 
     <div class="lad-side">
     <section class="card reveal" id="lad-compare">
-      <h2>${icon('⚖️')}${esc(t('compare.title', { years: cmp.years }))}</h2>
+      <h2>${esc(t('compare.title', { years: cmp.years }))}</h2>
       <div class="totals">${total('aktobe', cmp.totals.aktobe)}${total('astana', cmp.totals.astana)}</div>
       <p class="verdict v-${cmp.better}">${esc(verdict)}</p>
-      ${hasEstimate ? `<p class="muted small">⚠️ ${esc(t('compare.estimate'))}</p>` : ''}
+      ${hasEstimate ? `<p class="muted small">${esc(t('compare.estimate'))}</p>` : ''}
       <p class="muted small">${esc(t('compare.how'))} <a href="#/cities">${esc(t('compare.sources'))}</a></p>
     </section>
 
     <section class="card reveal lad-study">
-      <h2>${icon('🎓')}${esc(t('ladder.study'))}</h2>
+      <h2>${esc(t('ladder.study'))}</h2>
       <p>${esc(tr(ladder.study))}</p>
-      <h2>${icon('🏭')}${esc(t('ladder.employers'))}</h2>
+      <h2>${esc(t('ladder.employers'))}</h2>
       <div class="tags">${ladder.employers.map((e) => `<span class="tag">${esc(typeof e === 'string' ? e : tr(e))}</span>`).join('')}</div>
     </section>
 
@@ -736,7 +712,7 @@ function viewAction(ladder) {
 
   return `
     <section class="card action reveal" id="action">
-      <h2>${icon('💬')}${esc(t('action.title'))}</h2>
+      <h2>${esc(t('action.title'))}</h2>
       <p class="muted">${esc(t('action.safety'))}</p>
 
       <form id="ask" data-ladder="${esc(ladder.id)}" novalidate>
@@ -745,7 +721,7 @@ function viewAction(ladder) {
           <textarea id="question" name="question" maxlength="500" placeholder="${esc(t('action.askPlaceholder'))}"></textarea>
           <span class="char-count" id="q-count" aria-hidden="true">0/500</span>
         </div>
-        <p class="muted small">🔒 ${esc(t('action.noName'))}</p>
+        <p class="muted small">${esc(t('action.noName'))}</p>
         <p class="error" id="ask-error" role="alert" hidden></p>
         <button class="btn block" type="submit" style="margin-top:12px">${esc(t('action.send'))}</button>
       </form>
@@ -783,7 +759,7 @@ function viewMine() {
 function viewCode(result = null, input = '') {
   let resultHtml = '';
   if (result === 'invalid') resultHtml = `<p class="error" role="alert" style="margin:12px 0 0">${esc(t('code.invalid'))}</p>`;
-  else if (result === 'missing') resultHtml = `<p class="info pop" role="status">⏳ ${esc(t('code.notFound'))}</p>`;
+  else if (result === 'missing') resultHtml = `<p class="info pop" role="status">${esc(t('code.notFound'))}</p>`;
   else if (result === 'checking') resultHtml = `<p class="info" role="status">${esc(t('code.checking'))}</p>`;
   else if (result) {
     resultHtml = `<div class="ok pop" role="status"><b>${esc(tr(result.role))}</b> ${result.test ? `<span class="badge">${esc(t('test.badge'))}</span>` : ''}<p>${esc(tr(result.text))}</p></div>`;
@@ -809,10 +785,10 @@ function viewTransfer() {
   if (!hasProgress()) return '';
   return `
     <section class="card transfer reveal">
-      <h2>${icon('📲')}${esc(t('transfer.title'))}</h2>
+      <h2>${esc(t('transfer.title'))}</h2>
       <p class="muted">${esc(t('transfer.text'))}</p>
       <button type="button" class="btn block ghost" data-action="transfer-share">${esc(t('transfer.button'))}</button>
-      <p class="muted small">🔒 ${esc(t('transfer.warn'))}</p>
+      <p class="muted small">${esc(t('transfer.warn'))}</p>
     </section>`;
 }
 
@@ -904,13 +880,13 @@ function viewCities() {
     <p class="lead">${esc(t('cities.lead'))}</p>
     ${cards}
     <section class="card reveal">
-      <h2>${icon('⚖️')}${esc(t('cities.leftTitle'))}</h2>
+      <h2>${esc(t('cities.leftTitle'))}</h2>
       ${leftRows}
       <p class="verdict">${esc(verdict)}</p>
       <p class="muted small">${esc(t('cities.leftHow'))}</p>
     </section>
     <section class="card reveal">
-      <h2>${icon('🔍')}${esc(t('cities.limitsTitle'))}</h2>
+      <h2>${esc(t('cities.limitsTitle'))}</h2>
       <ul class="limits">${['l1', 'l2', 'l3', 'l4'].map((k) => `<li>${esc(t(`cities.${k}`))}</li>`).join('')}</ul>
     </section>
     <a class="btn block" href="#/ladders">${esc(t('cities.toLadders'))}<span class="arr" aria-hidden="true">→</span></a>
@@ -926,7 +902,6 @@ const BIZ_STAFF = ['solo', '2-5', '6-20', '20+'];
 function expertCard(title, href) {
   return `
     <a class="card catalog-item expert-card" href="${esc(href)}">
-      <span class="cat-ico" aria-hidden="true">👩‍🔧</span>
       <span class="cat-body"><b>${esc(title)}</b><span class="cat-meta">${esc(t('home.expertMeta'))}</span></span>
       <span class="arr" aria-hidden="true">→</span>
     </a>`;
@@ -948,7 +923,7 @@ function viewExpert(error = '', draft = {}) {
       <label class="field" for="ex-ladder">${esc(t('expert.ladder'))}</label>
       <select id="ex-ladder" name="ladder">${options}</select>
       <div id="ex-biz" class="biz-extra" ${biz ? '' : 'hidden'}>
-        <p class="note">💼 ${esc(t('expert.bizNote'))}</p>
+        <p class="note">${esc(t('expert.bizNote'))}</p>
         <fieldset>
           <legend class="field">${esc(t('expert.bizStaff'))} <span class="opt-inline">${esc(t('pulse.optional'))}</span></legend>
           <div class="chips">${BIZ_STAFF.map((s) => chip('radio', 'staff', s, s === 'solo' ? t('expert.bizSolo') : s.replace('-', '–'), draft.staff === s)).join('')}</div>
@@ -977,7 +952,6 @@ function viewExpertDone(status) {
   return `
     <h1>${esc(t('expert.title'))}</h1>
     <div class="ok ticket pop" role="status">
-      <div class="big-emoji" aria-hidden="true">🙏</div>
       <b>${esc(t('expert.thanks'))}</b>
       <p class="muted small">${esc(t(`expert.st.${status}`))}</p>
     </div>
@@ -989,9 +963,8 @@ function viewExpertDone(status) {
 // ---------- Для команды: тест удобства, метрика ----------
 // Всё здесь остаётся на телефоне команды; в форму ничего не уходит.
 function viewTeam() {
-  const link = (href, ico, title, meta) => `
+  const link = (href, title, meta) => `
     <a class="card catalog-item" href="${href}">
-      <span class="cat-ico" aria-hidden="true">${ico}</span>
       <span class="cat-body"><b>${esc(title)}</b><span class="cat-meta">${esc(meta)}</span></span>
       <span class="arr" aria-hidden="true">→</span>
     </a>`;
@@ -999,10 +972,10 @@ function viewTeam() {
     <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
     <h1>${esc(t('team.title'))}</h1>
     <p class="lead">${esc(t('team.lead'))}</p>
-    ${link('#/test', '🧪', t('team.test'), t('team.testMeta', { n: state.tests.length }))}
-    ${link('#/stats', '📈', t('team.stats'), t('team.statsMeta'))}
-    ${link('#/expert', '👩‍🔧', t('team.expert'), t('team.expertMeta'))}
-    ${link('#/cities', '📊', t('cities.title'), t('home.citiesMeta'))}
+    ${link('#/test', t('team.test'), t('team.testMeta', { n: state.tests.length }))}
+    ${link('#/stats', t('team.stats'), t('team.statsMeta'))}
+    ${link('#/expert', t('team.expert'), t('team.expertMeta'))}
+    ${link('#/cities', t('cities.title'), t('home.citiesMeta'))}
     <div class="card">
       <label class="check"><input type="checkbox" data-action="no-track" ${state.noTrack ? 'checked' : ''}><span>${esc(t('team.noTrack'))}</span></label>
       <p class="muted small">${esc(t('team.noTrackNote'))}</p>
@@ -1057,7 +1030,7 @@ function viewTestTasks() {
       body = `<div class="timer" id="timer" aria-live="off">${esc(secs(Date.now() - d.running.start))}</div>
         <div class="res-btns">${RESULTS.map((r) => `<button type="button" class="btn small ${r === 'ok' ? '' : 'ghost'}" data-action="test-result" data-r="${r}">${esc(t(`test.r.${r}`))}</button>`).join('')}</div>`;
     } else {
-      body = `<button type="button" class="btn small" data-action="test-start" data-task="${task}" ${d.running ? 'disabled' : ''}>▶ ${esc(t('test.go'))}</button>`;
+      body = `<button type="button" class="btn small" data-action="test-start" data-task="${task}" ${d.running ? 'disabled' : ''}>${esc(t('test.go'))}</button>`;
     }
     return `
       <li class="card task${res ? ' done' : ''}">
@@ -1119,7 +1092,7 @@ function viewTestSummary() {
     ${rounds}
     <ul class="muted small test-list">${list}</ul>
     <div class="stack">
-      <button type="button" class="btn block ghost" data-action="test-copy">📋 ${esc(t('test.copy'))}</button>
+      <button type="button" class="btn block ghost" data-action="test-copy">${esc(t('test.copy'))}</button>
       <button type="button" class="btn block ghost danger" data-action="test-clear">${esc(t('test.clear'))}</button>
     </div>`;
 }
@@ -1131,7 +1104,7 @@ function viewStats(error = '') {
     <h1>${esc(t('stats.title'))}</h1>
     <p class="lead">${esc(t('stats.lead'))}</p>
     <ol class="muted small how-list"><li>${esc(t('stats.how1'))}</li><li>${esc(t('stats.how2'))}</li></ol>
-    <label class="btn block ghost file-btn">📂 ${esc(t('stats.pick'))}<input type="file" id="stats-file" accept=".csv,text/csv"></label>
+    <label class="btn block ghost file-btn">${esc(t('stats.pick'))}<input type="file" id="stats-file" accept=".csv,text/csv"></label>
     ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
     ${s ? viewStatsResult(s) : ''}`;
 }
@@ -1153,7 +1126,7 @@ function viewStatsResult(s) {
       <p class="muted small">${esc(t('stats.rateOf', { action: s.action, match: s.match }))}${target ? ` · ${esc(t('stats.target', { n: target }))}` : ''}</p>
     </section>
     <section class="card">
-      <h2>${icon('🔢')}${esc(t('stats.counts'))}</h2>
+      <h2>${esc(t('stats.counts'))}</h2>
       ${dl([
         [t('stats.match'), s.match], [t('stats.action'), s.action], [t('stats.questions'), s.questions],
         [t('stats.meetings'), s.meetings], [t('stats.plan'), s.plan], [t('stats.step0'), s.step0],
@@ -1161,7 +1134,7 @@ function viewStatsResult(s) {
       ])}
     </section>
     <section class="card">
-      <h2>${icon('🧭')}${esc(t('stats.pulse'))}</h2>
+      <h2>${esc(t('stats.pulse'))}</h2>
       ${dl([
         [t('stats.before'), `${num(s.pulse.before)} (n=${s.pulse.beforeN})`],
         [t('stats.after'), `${num(s.pulse.after)} (n=${s.pulse.afterN})`],
@@ -1169,7 +1142,7 @@ function viewStatsResult(s) {
       ])}
     </section>
     <section class="card">
-      <h2>${icon('🪜')}${esc(t('stats.who'))}</h2>
+      <h2>${esc(t('stats.who'))}</h2>
       ${dl([
         [t('stats.grades'), top(s.grades, (g) => t('stats.grade', { n: g }))],
         [t('stats.top'), top(s.topLadders, ladderName)],
@@ -1178,7 +1151,7 @@ function viewStatsResult(s) {
     </section>
     <p class="muted small">${esc(t('stats.period', { from: s.first || '—', to: s.last || '—', rows: s.rows }))}</p>
     <p class="muted small">${esc(t('stats.honest'))}</p>
-    <button type="button" class="btn block ghost" data-action="stats-copy">📋 ${esc(t('stats.copy'))}</button>`;
+    <button type="button" class="btn block ghost" data-action="stats-copy">${esc(t('stats.copy'))}</button>`;
 }
 
 function statsText(s) {
@@ -1196,8 +1169,8 @@ function viewFooter() {
     ? `<a href="${esc(CONFIG.complaintUrl)}" target="_blank" rel="noopener">${esc(t('footer.complaint'))}</a> · `
     : '';
   return `
-    <p class="foot-links"><a href="#/cities">${esc(t('cities.title'))}</a> · <a class="foot-expert" href="#/expert">👩‍🔧 ${esc(t('footer.expert'))}</a> · <a href="#/team">${esc(t('footer.team'))}</a></p>
-    <p>${complaint}🔒 ${esc(t('footer.privacy'))}</p>`;
+    <p class="foot-links"><a href="#/cities">${esc(t('cities.title'))}</a><a class="foot-expert" href="#/expert">${esc(t('footer.expert'))}</a><a href="#/team">${esc(t('footer.team'))}</a></p>
+    <p>${complaint}${esc(t('footer.privacy'))}</p>`;
 }
 
 // ---------- Анимации ----------
@@ -1234,24 +1207,9 @@ function runTweens(root) {
   });
 }
 
-// Карточки ниже экрана проявляются при прокрутке. При перерисовке на месте — показываем сразу.
-let revealObserver = null;
-function setupReveal(animate) {
-  revealObserver?.disconnect();
-  const show = (el) => { el.classList.add('in'); runTweens(el); };
-  const items = app.querySelectorAll('.reveal');
-  if (!animate || calm() || !('IntersectionObserver' in window)) {
-    items.forEach(show);
-    return;
-  }
-  revealObserver = new IntersectionObserver((entries, obs) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      obs.unobserve(entry.target);
-      show(entry.target);
-    }
-  }, { rootMargin: '0px 0px 12% 0px' }); // начинаем чуть раньше, чем карточка въедет в экран
-  items.forEach((el) => revealObserver.observe(el));
+// Карточки видны сразу, без «выплывания» при прокрутке; счётчики итогов запускаются при показе экрана.
+function setupReveal() {
+  app.querySelectorAll('.reveal').forEach((el) => { el.classList.add('in'); runTweens(el); });
 }
 
 // Прогресс анкеты: полоска в шапке, счётчик и галочки у отвеченных вопросов
@@ -1308,7 +1266,7 @@ function paint(html, animate = false) {
   app.innerHTML = html;
   if (animate) [...app.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 8)));
   updateQuizProgress();
-  setupReveal(animate);
+  setupReveal();
 }
 
 function render({ keepScroll = false, animate = !keepScroll } = {}) {
@@ -1401,7 +1359,7 @@ function shareText(ladder) {
   const url = `${location.origin}${location.pathname}#/ladder/${ladder.id}`;
   return [
     `${t('share.title')}`,
-    `${LADDER_ICONS[ladder.id] || '🎯'} ${tr(ladder.title)}`,
+    tr(ladder.title),
     '',
     ...steps,
     '',
@@ -1653,7 +1611,7 @@ document.addEventListener('click', async (e) => {
     store.set('pulse', state.pulse);
     track('pulse', { step: 'after', ladder: param, text: `${state.pulse.before ?? '–'}→${value}` });
     const card = document.getElementById('pulse-after');
-    if (card) card.innerHTML = `<p class="pop" role="status">🙌 ${esc(t('pulse.thanks'))}</p>`;
+    if (card) card.innerHTML = `<p class="pop" role="status">${esc(t('pulse.thanks'))}</p>`;
   }
 });
 
