@@ -57,6 +57,6 @@ export const CONFIG = {
   answerDays: 2,
   // Цель метрики в процентах (action / match), показывается на #/stats. Например: 20. null — не показывать.
   metricTarget: null,
-  // Ссылка на форму жалоб (Google Form без персональных полей) или mailto: команды
-  complaintUrl: '',
+  // Ссылка для жалоб: WhatsApp команды (подключено 14.12.2026)
+  complaintUrl: 'https://wa.me/77786802897',
 };
