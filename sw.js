@@ -3,13 +3,13 @@
 // При изменении файлов увеличьте версию.
 // Файлы всегда сверяются с сервером (cache: 'no-cache' / 'reload'), иначе браузер мог взять
 // новую страницу со старыми style.css и app.js из своего кэша — так кнопка темы ломалась на ПК.
-const CACHE = 'satyly-v24';
+const CACHE = 'satyly-v25';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.json',
   'logic/match.js', 'logic/compare.js', 'logic/step0.js', 'logic/code.js', 'logic/text.js',
   'logic/sheet.js', 'logic/outbox.js', 'logic/sus.js', 'logic/stats.js', 'logic/transfer.js',
   'i18n/ru.json', 'i18n/kk.json',
-  'data/ladders.json', 'data/cities.json', 'data/step0.json', 'data/meetings.json', 'data/answers.json', 'data/interests.json', 'data/facts.json',
+  'data/ladders.json', 'data/cities.json', 'data/step0.json', 'data/meetings.json', 'data/answers.json', 'data/interests.json', 'data/facts.json', 'data/proof.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

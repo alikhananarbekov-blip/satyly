@@ -61,7 +61,7 @@ function compile(dict) {
   dict.keywords.forEach((entry, id) => {
     for (const raw of entry.words) {
       const stem = clean(raw);
-      const item = { id, stem, exact: isExact(raw), tags: entry.tags || [], ladders: entry.ladders || [] };
+      const item = { id, stem, exact: isExact(raw), tags: entry.tags || [], ladders: entry.ladders || [], gap: entry.gap || null };
       if (stem.includes(' ')) phrases.push({ ...item, re: new RegExp(`(?:^| )${escapeRe(stem)}`) });
       else single.push(item);
     }
@@ -81,6 +81,7 @@ function compile(dict) {
     before: new Set(neg.before),
     likes: neg.likes,
     clause: neg.clause.map((m) => ({ stem: clean(m), exact: isExact(m) })),
+    unsure: (dict.unsure || []).map((u) => normalize(u)),
   };
   compiled.set(dict, result);
   return result;
@@ -153,10 +154,13 @@ function summarize(hits) {
 //   tags    — { tech: 2, numbers: -1 }   сферы из анкеты
 //   ladders — { chef: 1 }                 прямо названные профессии
 //   words   — { 'tag:tech': ['машины'] } какие слова привели к сфере (для объяснения)
+//   gaps    — { sport: ['футбол'] }       сферы, для которых отдельной лестницы пока нет:
+//                                         сайт честно говорит об этом и показывает ближайшие по tags
+//   unsure  — true, если школьник пишет «не знаю, кем быть»: это нормальный ответ, подбор идёт по анкете
 export function analyzeText(text, dict) {
   const hits = [];
   const source = normalize(text).trim();
-  if (!source || !dict) return { hits, tags: {}, ladders: {}, words: {} };
+  if (!source || !dict) return { hits, tags: {}, ladders: {}, words: {}, gaps: {}, unsure: false };
   const c = compile(dict);
 
   for (const part of source.split(c.split)) {
@@ -168,7 +172,7 @@ export function analyzeText(text, dict) {
       const key = `${index}|${item.id}`;
       if (seen.has(key)) return;
       seen.add(key);
-      hits.push({ word, tags: item.tags, ladders: item.ladders, negative: isNegative(index), fuzzy });
+      hits.push({ word, tags: item.tags, ladders: item.ladders, gap: item.gap, negative: isNegative(index), fuzzy });
     };
 
     words.forEach((word, i) => {
@@ -187,7 +191,14 @@ export function analyzeText(text, dict) {
     }
   }
 
-  return { hits, ...summarize(hits) };
+  const gaps = {};
+  for (const hit of hits) {
+    if (!hit.gap || hit.negative) continue;
+    (gaps[hit.gap] ||= []).includes(hit.word) || gaps[hit.gap].push(hit.word);
+  }
+  const flat = ` ${(source.match(WORD) || []).join(' ')}`;
+  const unsure = c.unsure.some((u) => flat.includes(` ${u}`));
+  return { hits, ...summarize(hits), gaps, unsure };
 }
 
 // Нашёл ли текст хоть одну сферу или профессию «за»

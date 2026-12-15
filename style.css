@@ -838,3 +838,42 @@ label.field { display: block; font-weight: 700; margin-bottom: 8px; }
 .fold > summary::after { content: "▾"; flex: none; color: var(--brand); font-size: 14px; }
 .opp summary::after { content: "▾"; position: absolute; top: 1px; right: 4px; color: var(--brand); font-size: 14px; }
 .how[open] summary::after, .foot-privacy[open] summary::after, .fold[open] > summary::after, .opp[open] summary::after { content: "▴"; }
+
+/* ---------- Финал: подсказки разбора, «Откуда данные», режим для жюри ---------- */
+.trust { margin: -6px 0 14px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.jury-link {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 4px 0 0;
+  color: var(--brand); font-weight: 700; text-decoration: none;
+}
+.jury-link::before { content: ""; width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+
+.found-gap { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 14px; }
+.gap-note { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border-color: var(--accent); background: var(--accent-soft); }
+.gap-note p { margin: 0; }
+
+.proof-points { margin: 0; padding-left: 22px; }
+.proof-points li + li { margin-top: 8px; }
+.proof-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.pstat { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.pstat b { font-size: 24px; line-height: 1.1; color: var(--brand); font-variant-numeric: tabular-nums; }
+.pstat span { font-size: 13.5px; color: var(--muted); }
+.proof-item { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; margin-bottom: 10px; }
+.proof-item p { margin: 4px 0 0; font-size: 14.5px; }
+.proof-meta { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.proof-meta .ico { width: 16px; height: 16px; color: var(--pos); }
+ul.card.limits { padding-left: 34px; }
+.center { text-align: center; }
+
+.tour {
+  position: fixed; left: 50%; bottom: 12px; z-index: 50; transform: translateX(-50%);
+  width: min(620px, calc(100% - 20px)); padding: 0 16px 14px; overflow: hidden;
+  background: var(--surface); border: 2px solid var(--brand); border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(7, 40, 60, .25);
+}
+.tour-bar { height: 4px; margin: 0 -16px 12px; background: var(--line); }
+.tour-bar i { display: block; height: 100%; background: var(--accent); transition: width .3s var(--ease); }
+.tour-text { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.tour-text b { margin-right: 4px; color: var(--brand); }
+.tour-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.tour-btns .btn:last-child { min-width: 120px; }
+body.touring main, body.touring footer { padding-bottom: 210px; }
