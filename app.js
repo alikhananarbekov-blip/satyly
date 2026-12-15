@@ -50,6 +50,7 @@ const state = {
   heroLadder: null, // профессия в сравнении «Актобе или Астана?»
   lastHero: null, // прошлые итоги этого сравнения: от них анимируем полоски и суммы
   askLadder: null, // сфера на экране «Вопрос специалисту»
+  tour: null, // режим для жюри (#/jury): { i — номер шага, playing — листается сам, timer }
 };
 
 const app = document.getElementById('app');
@@ -90,6 +91,7 @@ const ICON_PATHS = {
   sprout: '<path d="M12 21v-8M12 13c0-4.5-3-7-8-7 0 4.5 3 7 8 7zM12 11c0-3.5 2.5-6 7-6 0 3.5-2.5 6-7 6z"/>',
   ask: '<path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4 4v-4h-.5A1.5 1.5 0 0 1 4 14.5v-9A1.5 1.5 0 0 1 5.5 4z"/><path d="M10 8.5a2 2 0 1 1 2.6 1.9c-.4.15-.6.5-.6.9v.2M12 13.6h.01"/>',
   code: '<path d="M5 9h15M4 15h15M10 4 8 20M16 4l-2 16"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
 };
 const LADDER_ICON = { metallurgy: 'factory', oil: 'derrick', 'it-1c': 'it', nurse: 'medicine', electric: 'bolt', finance: 'receipt', teacher: 'book', chef: 'hat', marketing: 'megaphone' };
 const icon = (name) => (ICON_PATHS[name] ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>` : '');
@@ -169,7 +171,7 @@ async function loadJSON(path) {
 }
 
 async function load() {
-  const [ru, kk, ladders, cities, step0, meetings, answers, dict, facts] = await Promise.all([
+  const [ru, kk, ladders, cities, step0, meetings, answers, dict, facts, proof] = await Promise.all([
     loadJSON('i18n/ru.json'),
     loadJSON('i18n/kk.json'),
     loadJSON('data/ladders.json'),
@@ -179,6 +181,7 @@ async function load() {
     loadJSON('data/answers.json'),
     loadJSON('data/interests.json'),
     loadJSON('data/facts.json'),
+    loadJSON('data/proof.json'),
   ]);
   state.i18n = { ru, kk };
   state.local = { answers, meetings: meetings.meetings };
@@ -191,6 +194,7 @@ async function load() {
     answers,
     dict,
     facts: facts.facts,
+    proof,
   };
   applySheet();
 }
@@ -307,15 +311,26 @@ function viewHome() {
         <span class="tile-ico" aria-hidden="true">${icon(x.ico)}</span>
         <span class="tile-text"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span>
       </a>`;
+  const { proof } = state.data;
   return `
     <h1 class="hub-title">${esc(t('home.title'))}</h1>
+    <p class="trust">${esc(t('home.trust'))}</p>
     <nav class="hub" aria-label="${esc(t('hub.nav'))}">
       ${tile(main, ' tile-main')}
       ${tiles.map((x) => tile(x)).join('')}
     </nav>
     ${viewPlanMini()}
-    ${state.myCodes.length ? codeLink() : ''}`;
+    ${state.myCodes.length ? codeLink() : ''}
+    <a class="card catalog-item proof-link" href="#/proof">
+      <span class="cat-ico" aria-hidden="true">${icon('check')}</span>
+      <span class="cat-body"><b>${esc(t('home.proof'))}</b><span class="cat-meta">${esc(t('home.proofSub', { sources: sourceCount(), interviews: proof.interviews.length, n: proof.survey.n }))}</span></span>
+      <span class="arr" aria-hidden="true">→</span>
+    </a>
+    <a class="jury-link" href="#/jury">${esc(t('home.jury'))}</a>`;
 }
+
+// Сколько источников зарплат у настоящих (не тестовых) лестниц
+const sourceCount = () => state.data.ladders.filter((l) => !l.test).reduce((n, l) => n + l.sources.length, 0);
 
 // Строка «У меня есть код ответа» — на главной (если уже спрашивал) и на экране вопроса
 const codeLink = () => `
@@ -372,13 +387,17 @@ function viewFound(text, { animateNew = false } = {}) {
   shownFound = keys;
 
   if (!text.trim()) return '';
+  // Сфера без своей лестницы (спорт, право…) — честно говорим и подбираем ближайшие по сферам
+  const gaps = Object.keys(r.gaps).map((g) => `<p class="found-gap">${esc(t('quiz.gap', { name: t(`gap.${g}`) }))}</p>`).join('');
   const list = items.map((i) => {
     const note = i.v < 0 ? t('quiz.dislike') : r.words[i.key].map((w) => `«${w}»`).join(', ');
     return `<span class="found-item ${i.cls}${i.v < 0 ? ' neg' : ''}${fresh(i.key) ? ' new' : ''}">${icon(i.ico)}${esc(i.label)}<small>${esc(note)}</small></span>`;
   }).join('');
   return `
     ${items.length ? `<p class="found-title">${esc(t('quiz.understood'))}</p><div class="found-list">${list}</div>` : ''}
-    ${hasPositive(r) ? '' : `<p class="found-none">${esc(t('quiz.aboutNone'))}</p>`}`;
+    ${gaps}
+    ${r.unsure ? `<p class="found-gap">${esc(t('quiz.unsure'))}</p>` : ''}
+    ${hasPositive(r) || r.unsure ? '' : `<p class="found-none">${esc(t('quiz.aboutNone'))}</p>`}`;
 }
 
 function viewAbout(text) {
@@ -515,12 +534,35 @@ function viewResults() {
   return `
     <h1>${esc(t('results.title'))}</h1>
     <p class="lead small-lead">${esc(t('results.tap'))}</p>
+    ${viewResultsNote(text)}
     <div class="results-grid">${cards}</div>
     <div class="stack results-more">
       <a class="btn block ghost" href="#/ladders">${esc(t('results.all', { n: state.data.ladders.length }))}</a>
       <a class="btn block ghost" href="#/quiz">${esc(t('results.restart'))}</a>
     </div>
     ${viewTransfer()}`;
+}
+
+// Над результатами: «отдельной лестницы пока нет» или «не знаю, кем быть — это нормально»
+function viewResultsNote(text) {
+  if (!text) return '';
+  const [gap] = Object.entries(text.gaps);
+  if (gap) {
+    const [id, words] = gap;
+    return `
+    <div class="card gap-note" role="note">
+      <p>${esc(t('results.gap', { words: words.map((w) => `«${w}»`).join(', '), name: t(`gap.${id}`) }))}</p>
+      <a class="btn small ghost" href="#/ask">${esc(t('results.gapAsk'))}</a>
+    </div>`;
+  }
+  if (text.unsure && !hasPositive(text)) {
+    return `
+    <div class="card gap-note" role="note">
+      <p>${esc(t('results.unsure'))}</p>
+      <a class="btn small ghost" href="#/step0">${esc(t('hub.step0'))}</a>
+    </div>`;
+  }
+  return '';
 }
 
 // Каталог: все лестницы, а не только 3 подобранные
@@ -1089,6 +1131,168 @@ function viewExpertDone(status) {
     </div>`;
 }
 
+// ---------- Откуда данные (#/proof) ----------
+// Всё, на чём стоит сайт, на одной странице: источники зарплат считаются из ladders.json и cities.json,
+// интервью, опрос и события — из data/proof.json. Там же — что ещё не проверено.
+const isoFromDots = (d) => (/^\d{2}\.\d{2}\.\d{4}$/.test(d) ? d.split('.').reverse().join('-') : null);
+const dayText = (iso) => dateText(`${iso}T12:00:00+05:00`, { year: true });
+
+function viewProof() {
+  const { proof, cities } = state.data;
+  const real = state.data.ladders.filter((l) => !l.test);
+  const steps = real.reduce((n, l) => n + l.steps.length, 0);
+  const txt = (v) => (typeof v === 'string' ? v : tr(v));
+
+  const ladders = real.map((l) => {
+    const latest = l.sources.map((s) => isoFromDots(txt(s.date))).filter(Boolean).sort().at(-1);
+    const est = l.steps.filter((s) => s.estimate).length;
+    return `
+      <a class="card catalog-item" href="#/ladder/${esc(l.id)}">
+        ${ladderIcon(l.id)}
+        <span class="cat-body"><b>${esc(shortTitle(l))}</b>
+          <span class="cat-meta">${esc(t('proof.ladderMeta', { n: l.sources.length, date: latest ? dayText(latest) : '—', est, steps: l.steps.length }))}</span></span>
+        <span class="arr" aria-hidden="true">→</span>
+      </a>`;
+  }).join('');
+
+  const interviews = proof.interviews.map((x) => `
+      <div class="card proof-item">
+        <b>${esc(tr(x.who))}</b>
+        <span class="proof-meta">${esc(tr(x.how))} · ${icon('check')}${esc(t('proof.consentShort'))}</span>
+        <p>${x.ladder ? `<a href="#/ladder/${esc(x.ladder)}">${esc(tr(x.used))}</a>` : esc(tr(x.used))}</p>
+      </div>`).join('');
+
+  const events = proof.events.map((x) => `
+      <div class="card proof-item">
+        <span class="proof-meta">${esc(x.date)}</span>
+        <b>${esc(tr(x.what))}</b>
+        <p><span class="muted">${esc(t('proof.changed'))}:</span> ${esc(tr(x.changed))}</p>
+      </div>`).join('');
+
+  return `
+    <button class="link-btn" data-action="back">${esc(t('ladder.back'))}</button>
+    <h1>${esc(t('proof.title'))}</h1>
+    <p class="lead">${esc(t('proof.lead'))}</p>
+
+    <section class="card">
+      <h2>${esc(t('proof.how'))}</h2>
+      <ol class="proof-points">${proof.principles.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ol>
+    </section>
+
+    <section class="card">
+      <h2>${esc(tr(proof.survey.title))}</h2>
+      <div class="proof-stats">${proof.survey.items.map((x) => `<div class="pstat"><b>${esc(x.num)}</b><span>${esc(tr(x.text))}</span></div>`).join('')}</div>
+      <p class="muted small">${esc(tr(proof.survey.how))}</p>
+    </section>
+
+    <h2 class="sec-h">${esc(t('proof.salaries', { sources: sourceCount(), steps }))}</h2>
+    <p class="muted">${esc(t('proof.salariesLead'))}</p>
+    ${ladders}
+    <a class="card catalog-item" href="#/cities">
+      <span class="cat-ico" aria-hidden="true">${icon('scale')}</span>
+      <span class="cat-body"><b>${esc(t('proof.cities'))}</b><span class="cat-meta">${esc(t('proof.citiesMeta', { date: dayText(cities.checked) }))}</span></span>
+      <span class="arr" aria-hidden="true">→</span>
+    </a>
+
+    <h2 class="sec-h">${esc(t('proof.interviews', { n: proof.interviews.length }))}</h2>
+    ${interviews}
+    <p class="muted small">${esc(tr(proof.consent))}</p>
+
+    <h2 class="sec-h">${esc(t('proof.students'))}</h2>
+    ${events}
+
+    <h2 class="sec-h">${esc(t('proof.notYet'))}</h2>
+    <ul class="card limits">${proof.notYet.map((x) => `<li>${esc(tr(x))}</li>`).join('')}</ul>
+
+    <p class="center">${extLink(proof.journal, t('proof.journal'))}</p>
+    <p class="muted small center">${esc(t('proof.checked', { date: dayText(proof.checked) }))}</p>`;
+}
+
+// ---------- Режим для жюри (#/jury) ----------
+// Главный сценарий за минуту: 8 шагов, каждый открывает свой экран, листаются сами (можно паузу).
+// Ответы анкеты для тура — только в памяти: на телефоне ничего не сохраняется,
+// статистика во время тура не отправляется. «Выйти» возвращает ответы, которые были.
+const JURY_MS = 7500;
+const JURY_ABOUT = {
+  ru: 'собираю роботов, люблю физику, но химию не люблю',
+  kk: 'робот құрастырамын, физика ұнайды, бірақ химия ұнамайды',
+};
+const JURY_STEPS = [
+  { hash: '#/' },
+  { hash: '#/quiz', target: '#about' },
+  { hash: '#/results' },
+  { hash: '#/ladder/metallurgy', target: '.story' },
+  { hash: '#/ladder/metallurgy', target: '#lad-compare' },
+  { hash: '#/step0' },
+  { hash: '#/ask' },
+  { hash: '#/proof' },
+];
+
+function startTour() {
+  state.answers = { grade: 9, interests: ['tech'], value: 'money', study: 'any', about: JURY_ABOUT[state.lang] || JURY_ABOUT.ru };
+  state.tour = { i: 0, playing: true, timer: 0 };
+  goTour(0, { replace: true });
+}
+
+function goTour(i, { replace = false } = {}) {
+  const tour = state.tour;
+  if (!tour) return;
+  clearTimeout(tour.timer);
+  tour.i = Math.max(0, Math.min(JURY_STEPS.length - 1, i));
+  const { hash } = JURY_STEPS[tour.i];
+  if (location.hash === hash) { render(); afterNavigate(); } else if (replace) location.replace(hash); else location.hash = hash;
+  if (tour.playing && tour.i < JURY_STEPS.length - 1) tour.timer = setTimeout(() => goTour(tour.i + 1), JURY_MS);
+}
+
+function pauseTour() {
+  if (!state.tour?.playing) return;
+  clearTimeout(state.tour.timer);
+  state.tour.playing = false;
+  renderTour();
+}
+
+function endTour() {
+  if (!state.tour) return;
+  clearTimeout(state.tour.timer);
+  state.tour = null;
+  state.answers = store.get('answers', null); // вернуть настоящие ответы этого телефона
+  if (location.hash === '#/' || location.hash === '') { render(); afterNavigate(); } else location.hash = '#/';
+}
+
+// Плашка тура внизу экрана: шаг, текст, кнопки
+function renderTour() {
+  let box = document.getElementById('tour');
+  document.body.classList.toggle('touring', Boolean(state.tour));
+  if (!state.tour) { box?.remove(); return; }
+  if (!box) {
+    box = document.createElement('section');
+    box.id = 'tour';
+    box.className = 'tour';
+    document.body.append(box);
+  }
+  box.setAttribute('aria-label', t('jury.label'));
+  const { i, playing } = state.tour;
+  const last = i === JURY_STEPS.length - 1;
+  box.classList.toggle('playing', playing && !last);
+  box.innerHTML = `
+    <div class="tour-bar" aria-hidden="true"><i style="width:${((i + 1) / JURY_STEPS.length) * 100}%"></i></div>
+    <p class="tour-text" aria-live="polite"><b>${i + 1}/${JURY_STEPS.length}</b> ${esc(t(`jury.s${i + 1}`))}</p>
+    <div class="tour-btns">
+      <button type="button" class="btn small ghost" data-action="tour-exit">${esc(t('jury.exit'))}</button>
+      ${i > 0 ? `<button type="button" class="btn small ghost" data-action="tour-prev">${esc(t('jury.back'))}</button>` : ''}
+      ${playing && !last ? `<button type="button" class="btn small ghost" data-action="tour-pause">${esc(t('jury.pause'))}</button>` : ''}
+      <button type="button" class="btn small" data-action="${last ? 'tour-exit' : 'tour-next'}">${esc(t(last ? 'jury.done' : 'jury.next'))}<span class="arr" aria-hidden="true">→</span></button>
+    </div>`;
+}
+
+// После перехода: прокрутить к блоку, о котором говорит шаг тура
+function tourScroll() {
+  const step = state.tour && JURY_STEPS[state.tour.i];
+  if (!step?.target || location.hash !== step.hash) return;
+  const el = document.querySelector(step.target);
+  if (el) el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+}
+
 // ---------- Для команды: тест удобства, метрика ----------
 // Всё здесь остаётся на телефоне команды; в форму ничего не уходит.
 function viewTeam() {
@@ -1298,7 +1502,7 @@ function viewFooter() {
     ? `<a href="${esc(CONFIG.complaintUrl)}" target="_blank" rel="noopener">${esc(t('footer.complaint'))}</a>`
     : '';
   return `
-    <p class="foot-links"><a class="foot-expert" href="#/expert">${esc(t('footer.expert'))}</a><a href="#/team">${esc(t('footer.team'))}</a>${complaint}</p>
+    <p class="foot-links"><a class="foot-expert" href="#/expert">${esc(t('footer.expert'))}</a><a href="#/proof">${esc(t('footer.proof'))}</a><a href="#/jury">${esc(t('footer.jury'))}</a><a href="#/team">${esc(t('footer.team'))}</a>${complaint}</p>
     <details class="foot-privacy"><summary>${esc(t('footer.privacyShort'))}</summary><p>${esc(t('footer.privacy'))}</p></details>`;
 }
 
@@ -1387,6 +1591,7 @@ function route() {
     case 'test': return viewTest();
     case 'stats': return viewStats();
     case 'import': return viewImport();
+    case 'proof': return viewProof();
     default: return viewHome();
   }
 }
@@ -1401,6 +1606,7 @@ function paint(html, animate = false) {
 }
 
 function render({ keepScroll = false, animate = !keepScroll } = {}) {
+  if (currentRoute().page === 'jury') { startTour(); return; }
   const y = window.scrollY;
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
@@ -1413,6 +1619,7 @@ function render({ keepScroll = false, animate = !keepScroll } = {}) {
   document.documentElement.style.setProperty('--top-h', `${document.querySelector('.top').offsetHeight}px`);
   document.getElementById('foot').innerHTML = viewFooter();
   setupTestTimer();
+  renderTour();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -1469,12 +1676,12 @@ async function submit(payload) {
 // Анонимная статистика для метрики: без имени, без текста анкеты, без номера устройства.
 // Телефоны команды (отмечены в #/team) статистику не отправляют, чтобы не портить метрику.
 function track(type, data = {}) {
-  if (!formReady() || state.noTrack) return;
+  if (!formReady() || state.noTrack || state.tour) return;
   submit({ type, code: '', ladder: '', step: '', text: '', ...data });
 }
 
 function trackOnce(key, type, data) {
-  if (!formReady() || state.noTrack || state.tracked[key]) return;
+  if (!formReady() || state.noTrack || state.tour || state.tracked[key]) return;
   state.tracked = { ...state.tracked, [key]: true };
   store.set('tracked', state.tracked);
   track(type, data);
@@ -1608,6 +1815,11 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const action = el.dataset.action;
+
+  if (action === 'tour-next') goTour(state.tour.i + 1);
+  if (action === 'tour-prev') goTour(state.tour.i - 1);
+  if (action === 'tour-pause') pauseTour();
+  if (action === 'tour-exit') endTour();
 
   if (action === 'back') {
     if (history.length > 1) history.back(); else location.hash = '#/results';
@@ -1842,7 +2054,11 @@ document.addEventListener('change', (e) => {
   if (e.target.closest('#quiz')) updateQuizProgress();
 });
 
+// Жюри само печатает или нажимает на экране — тур больше не листает страницы за него
+document.addEventListener('pointerdown', (e) => { if (state.tour && app.contains(e.target)) pauseTour(); });
+
 document.addEventListener('input', (e) => {
+  if (state.tour) pauseTour();
   if (e.target.id === 'about') {
     clearTimeout(aboutTimer);
     aboutTimer = setTimeout(updateAbout, 150); // разбираем, когда школьник на миг остановился
@@ -1867,7 +2083,8 @@ document.addEventListener('submit', async (e) => {
       study: fd.get('study') || 'any',
       about: String(fd.get('about') || '').trim().slice(0, 300),
     };
-    const understood = hasPositive(analyzeText(answers.about, state.data.dict));
+    const parsed = analyzeText(answers.about, state.data.dict);
+    const understood = hasPositive(parsed) || parsed.unsure; // «не знаю, кем быть» — тоже ответ
     if (!answers.grade || (answers.interests.length === 0 && !understood)) {
       paint(viewQuiz(t('quiz.needAll'), answers));
       window.scrollTo(0, 0);
@@ -2008,6 +2225,7 @@ function afterNavigate() {
   } else {
     window.scrollTo(0, 0);
   }
+  tourScroll();
   if (['ladder', 'ask', 'code', 'plan', ''].includes(currentRoute().page)) {
     refreshSheets().then((changed) => { if (changed) refreshLive(); });
   }
