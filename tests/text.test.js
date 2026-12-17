@@ -160,4 +160,15 @@ test('фразы жюри: каждая понята или помечена к�
     const r = read(p);
     assert.ok(hasPositive(r) || r.unsure, p);
   }
+  // новые слова 17.12: языки, игры, железная дорога, сельское хозяйство, туризм, «не знаю»
+  assert.ok(read('люблю английский язык').ladders.teacher > 0);
+  assert.ok(read('ағылшын тілін жақсы көремін').ladders.teacher > 0);
+  assert.ok(read('люблю играть в доту').tags.it > 0);
+  assert.ok(read('хочу работать на железной дороге').gaps.transport);
+  assert.ok(read('хочу стать фермером').gaps.agro);
+  assert.ok(read('у бабушки огород').gaps.agro);
+  assert.ok(read('люблю путешествовать').gaps.tourism);
+  assert.equal(read('не знаю').unsure, true);
+  assert.equal(read('не знаю, но люблю машины').tags.tech, 1);
+  assert.deepEqual(read('играю на гитаре').tags.it, undefined);
 });

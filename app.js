@@ -377,9 +377,13 @@ let shownFound = new Set(); // что уже показано в «Поняли 
 function viewFound(text, { animateNew = false } = {}) {
   state.about = analyzeText(text, state.data.dict);
   const r = state.about;
+  const ladderItems = Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, ico: LADDER_ICON[id], label: shortTitle(ladderById(id)), cls: 'ladder' }));
+  // сфера «IT» и лестница «IT» с тем же знаком — одна плашка, а не две одинаковые
+  const sameAsLadder = (label, v) => ladderItems.some((l) => l.label === label && (l.v > 0) === (v > 0));
   const items = [
-    ...Object.entries(r.ladders).map(([id, v]) => ({ key: `ladder:${id}`, v, ico: LADDER_ICON[id], label: shortTitle(ladderById(id)), cls: 'ladder' })),
-    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, ico: id, label: t(`interest.${id}`), cls: '' })),
+    ...ladderItems,
+    ...Object.entries(r.tags).map(([id, v]) => ({ key: `tag:${id}`, v, ico: id, label: t(`interest.${id}`), cls: '' }))
+      .filter((i) => !sameAsLadder(i.label, i.v)),
   ].sort((a, b) => (b.v > 0) - (a.v > 0));
 
   const keys = new Set(items.map((i) => i.key));
@@ -396,7 +400,7 @@ function viewFound(text, { animateNew = false } = {}) {
   return `
     ${items.length ? `<p class="found-title">${esc(t('quiz.understood'))}</p><div class="found-list">${list}</div>` : ''}
     ${gaps}
-    ${r.unsure ? `<p class="found-gap">${esc(t('quiz.unsure'))}</p>` : ''}
+    ${r.unsure && !hasPositive(r) ? `<p class="found-gap">${esc(t('quiz.unsure'))}</p>` : ''}
     ${hasPositive(r) || r.unsure ? '' : `<p class="found-none">${esc(t('quiz.aboutNone'))}</p>`}`;
 }
 
